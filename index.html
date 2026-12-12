@@ -585,7 +585,7 @@ function __auroraInit() {
   // 兜底：无论初始化是否出错，最多 9 秒后撤掉“正在点亮”遮罩
   setTimeout(function () {
     if (boot) { boot.classList.add('gone'); boot.style.display = 'none'; }
-  }, 9000);
+  }, 45000);
 
   // 引擎没就绪时：换一种方式补载，成功后重新初始化（不刷新页面）
   if (!window.THREE) {
@@ -595,18 +595,18 @@ function __auroraInit() {
     };
     var tryEval = function () {
       try {
-        fetch('./three.min.js?r=' + Date.now(), { cache: 'no-store' })
+        fetch('./three.min.js', { cache: 'force-cache' })
           .then(function (r) { return r.text(); })
           .then(function (code) { (0, eval)(code); if (window.THREE) __auroraInit(); else bootFail(); })
           .catch(bootFail);
       } catch (e) { bootFail(); }
     };
     var s3 = document.createElement('script');
-    s3.src = './three.min.js?r=' + Date.now();
+    s3.src = './three.min.js';
     s3.onload = function () { if (window.THREE) __auroraInit(); else tryEval(); };
     s3.onerror = tryEval;
     document.head.appendChild(s3);
-    setTimeout(function () { if (!window.THREE) tryEval(); }, 2500);
+    setTimeout(function () { if (!window.THREE) tryEval(); }, 8000);
     return;
   }
 
