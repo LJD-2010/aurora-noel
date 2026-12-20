@@ -4267,7 +4267,7 @@ function __auroraInit() {
     }
 
     var shareBox = document.getElementById('modalShare');
-    var comboThumbs = null, comboFile = null;
+    var comboThumbs = null, comboFile = null, sel = null, fillSel = null;
     function renderThumbs() {
       if (!comboThumbs) return;
       comboThumbs.innerHTML = '';
@@ -4301,8 +4301,8 @@ function __auroraInit() {
       wishRow.className = 'comboWishRow';
       wishRow.innerHTML = '<span class="comboWishLabel">印哪句祝福</span><select id="comboWishSel"></select>';
       host.insertBefore(wishRow, bar.nextSibling);
-      var sel = wishRow.querySelector('#comboWishSel');
-      function fillSel() {
+      sel = wishRow.querySelector('#comboWishSel');
+      fillSel = function () {
         sel.innerHTML = '';
         var cands = wishCands();
         if (!cands.length) { sel.disabled = true; sel.innerHTML = '<option>（还没有祝福）</option>'; return; }
