@@ -806,7 +806,7 @@
     var qr = new Image();
     qr.onload = function () { drawQr(qr); };
     qr.onerror = function () { drawQr(null); };
-    qr.src = '/qr.png';
+    qr.src = './qr.png';
 
     function drawQr(img) {
       var top = H - 420;
@@ -821,7 +821,7 @@
       g.fillText('扫一下，树上就亮一颗', W / 2, top + 350);
       g.fillStyle = 'rgba(255,224,163,.85)';
       g.font = '26px ' + F;
-      g.fillText(IS_PV ? 'pv-47-82-88-159.sslip.io' : 'noel.47.82.88.159.nip.io', W / 2, top + 396);
+      g.fillText(window.AN_DOMAIN || (IS_PV ? 'pv-47-82-88-159.sslip.io' : 'noel.47.82.88.159.nip.io'), W / 2, top + 396);
       try {
         var a = doc.createElement('a');
         a.download = '极光圣诞树-我的小结.jpg';

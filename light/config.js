@@ -1,4 +1,4 @@
-// 由 configure-domain.sh 生成 2026-12-18 18:55:08
-window.AN_DOMAIN = 'noel-47-82-88-159.sslip.io';
-window.AN_SITES = ['https://noel-47-82-88-159.sslip.io', 'https://pv-47-82-88-159.sslip.io'];
+// 离线版：域名指向 GitHub Pages（原来指向自建服务器，卡片上会印旧域名）
+window.AN_DOMAIN = 'ljd-2010.github.io/aurora-noel';
+window.AN_SITES = ['https://ljd-2010.github.io/aurora-noel'];
 window.AN_PRIVATE = false;
