@@ -4249,12 +4249,13 @@ function __auroraInit() {
       bar.innerHTML = '<button type="button" id="comboAdd">📷 添加我的照片到树上</button>' +
         '<div class="comboThumbs" id="comboThumbs"></div>';
       var tip = shareBox.querySelector('.shareTip');
-      shareBox.insertBefore(bar, tip ? tip : shareBox.firstChild);
+      var host = tip ? tip.parentNode : shareBox;
+      host.insertBefore(bar, tip || host.firstChild);
       comboThumbs = bar.querySelector('#comboThumbs');
       comboFile = document.createElement('input');
       comboFile.type = 'file'; comboFile.id = 'comboFile';
       comboFile.accept = 'image/jpeg,image/png,image/webp'; comboFile.hidden = true;
-      shareBox.appendChild(comboFile);
+      host.appendChild(comboFile);
       bar.querySelector('#comboAdd').addEventListener('click', function () { comboFile.click(); });
       comboFile.addEventListener('change', function () {
         var fs = [].slice.call(comboFile.files || []);
