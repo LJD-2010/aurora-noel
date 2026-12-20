@@ -4,6 +4,9 @@
 *.task
 *.wasm
 *.gz
+# 但 offline/ 是拿下来就能双击跑的离线包，模型要跟着一起走
+!offline/**/*.task
+!offline/**/*.wasm
 # 系统文件
 Thumbs.db
 .DS_Store
