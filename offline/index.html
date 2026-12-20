@@ -87,13 +87,50 @@ window.__OFFLINE__ = true;
   } catch (e) {}
 })();
 </script>
+<script>
+/* 离线版：祝福卡入口。卡片是本地 canvas 画的，不联网也能生成、能保存 */
+(function () {
+  function readMyWish() {
+    var list = [];
+    try {
+      var raw = localStorage.getItem('an_wall_local');
+      if (raw) {
+        var o = JSON.parse(raw);
+        list = Array.isArray(o) ? o : (o && o.wishes) || [];
+      }
+    } catch (e) {}
+    if (!list || !list.length) return null;
+    var w = list.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+    var text = w.t || w.text || '';
+    if (!text) return null;
+    return { id: w.id, text: text, to: w.o || w.to || '', from: w.f || w.from || '', ts: w.ts, sg: w.sg || '' };
+  }
+  function openCard() {
+    if (typeof window.__anWishCard !== 'function') return;
+    var w = readMyWish();
+    if (!w) { var b = document.getElementById('btnWallWrite'); if (b) b.click(); return; }
+    window.__anWishCard(w);
+  }
+  function bind() {
+    var b = document.getElementById('btnMyCard');
+    if (b && !b.__bound) { b.__bound = true; b.addEventListener('click', openCard); }
+    var tip = document.querySelector('#modalWishCard .shareTip');
+    if (tip) tip.textContent = '这张卡里是你刚挂上的那句话，已经画进了这棵树。存下来，发给想一起过节的人。';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+</script>
 <style>
   /* 联网模块藏掉：上传照片 / 分享卡 / 合影 / 反馈 / 盲盒 / 共享链接
      祝福墙与写祝福保留，但改成只存本机（见上面的假接口） */
   #btnUpload,#btnShare,
-  #modalShare,#modalWishCard,
+  #modalShare,
   #railUpload,#railPhotos,#railShare,#railFeedback,#railPhoto,
   #pmWrap,#fbWrap{display:none!important}
+
+  /* 祝福卡是纯本地 canvas 画出来的，离线版保留；只去掉要录屏的那条 */
+  #wishCardClip{display:none!important}
 
   /* 离线版没有地方存语音：写祝福里的录音块整块藏掉（整块用 JS 处理，见下面的补丁） */
   #recBox{display:none!important}
@@ -378,7 +415,7 @@ window.__OFFLINE__ = true;
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=67cbaf62">
+<link rel="preload" as="script" href="tree.js?v=e6a9b2bd">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -1448,7 +1485,7 @@ window.__OFFLINE__ = true;
     <div class="sheetFoot">
       <div class="wallStatus" id="wallStatus"><i></i><span id="wallStatusText">只存在这台设备上 · 别人看不到</span></div>
       <div style="display:flex;gap:8px;">
-        <button class="btn" id="btnShare">共享链接</button>
+        <button class="btn" id="btnMyCard">保存我的祝福卡</button>
         <button class="btn primary" id="btnWallWrite">我也写一句</button>
       </div>
     </div>
@@ -1541,7 +1578,7 @@ window.__OFFLINE__ = true;
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=67cbaf62"></script>
+<script src="tree.js?v=e6a9b2bd"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>
@@ -1983,7 +2020,7 @@ window.__OFFLINE__ = true;
   window.__setCine = setCine;
 })();
 </script>
-  <script src="enhance.js?v=7a0d7190"></script>
+  <script src="enhance.js?v=aa945e0d"></script>
 <script src="extra.js?v=40df9bf2"></script>
 <script>
 /* 离线版：不注册 Service Worker（本地没有 sw.js，也没必要） */
