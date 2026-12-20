@@ -57,6 +57,7 @@ face-api.min.js，代价是头瞄和手势用不了（删完约 3MB）。
 
 改版说明
 --------
+GitHub Pages 上这份就是本站：根目录是完整离线版，/light/ 是轻量版。
 离线版是在线上版基础上改的 index.html + enhance.js（路径改成相对）：
 · index.html 顶部加了 window.__OFFLINE__、请求拦截、file:// 提示条、
   祝福墙导出导入、隐藏语音入口
