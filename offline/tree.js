@@ -10055,6 +10055,166 @@ function __auroraInit() {
     document.body.appendChild(b);
     b.addEventListener('click', function () { load(); openModal(modal); });
   })();
+
+  /* ==================== 第三批A：落雪/运势签/扭蛋/倒计时/回信 ==================== */
+  (function batchA() {
+    /* 摇树落雪 */
+    var snowBtn = document.createElement('button');
+    snowBtn.id = 'anSnowBtn'; snowBtn.title = '摇树落雪'; snowBtn.textContent = '🌨';
+    document.body.appendChild(snowBtn);
+    function shakeSnow() {
+      var layer = document.createElement('div');
+      layer.style.cssText = 'position:fixed;inset:0;z-index:58;pointer-events:none;overflow:hidden;';
+      document.body.appendChild(layer);
+      for (var i = 0; i < 26; i++) {
+        var f = document.createElement('span'); f.className = 'shakeSnow';
+        f.style.left = (Math.random() * 100) + '%';
+        f.style.animationDelay = (Math.random() * 0.5) + 's';
+        f.textContent = '❄';
+        layer.appendChild(f);
+      }
+      setTimeout(function () { layer.remove(); }, 2400);
+      if (window.__anSfx && window.__anSfx.wind) { try { __anSfx.wind(); } catch (e) { } }
+    }
+    snowBtn.addEventListener('click', shakeSnow);
+
+    /* 运势签 */
+    var FORTUNES = [
+      { lv: '上上签', t: '雪落枝头，好事正在靠近。', tip: '今天适合主动开口。' },
+      { lv: '上签', t: '灯火可亲，愿望慢慢成真。', tip: '把想做的事写下来。' },
+      { lv: '中签', t: '一步一步走，枝头自会开满花。', tip: '别急，结果在路上。' },
+      { lv: '上签', t: '有人在远处记挂着你。', tip: '回一条消息吧。' },
+      { lv: '上上签', t: '今晚的星光为你留了一颗。', tip: '许个愿，认真一点。' },
+      { lv: '中签', t: '旧的小烦恼正在下雪融化。', tip: '放下一件小事。' },
+      { lv: '上签', t: '温柔会回到你身边。', tip: '对自己好一点。' },
+      { lv: '中签', t: '慢慢来，比较快。', tip: '今天只做最重要的事。' }
+    ];
+    var fModal = document.getElementById('modalFortune');
+    if (fModal) {
+      var fBody = document.getElementById('fortuneBody');
+      function drawFortune() {
+        var f = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
+        fBody.innerHTML = '<div class="fortuneLv">' + esc(f.lv) + '</div><p>' + esc(f.t) + '</p><div class="fortuneTip">💡 ' + esc(f.tip) + '</div>';
+      }
+      var fBtn = document.createElement('button'); fBtn.id = 'anFortuneBtn'; fBtn.title = '运势签'; fBtn.textContent = '🔮';
+      document.body.appendChild(fBtn);
+      fBtn.addEventListener('click', function () { drawFortune(); openModal(fModal); });
+      document.getElementById('fortuneAgain').addEventListener('click', drawFortune);
+    }
+
+    /* 扭蛋机 */
+    var GACHA = [
+      { em: '🎁', t: '一颗礼物蛋，里面装着惊喜。' },
+      { em: '⭐', t: '一颗星星，替你把愿望点亮。' },
+      { em: '🍪', t: '一块热饼干，配今夜的雪。' },
+      { em: '🧣', t: '一条暖围巾，挡住窗外的风。' },
+      { em: '🎀', t: '一个蝴蝶结，给今天添点甜。' },
+      { em: '❄️', t: '一片雪花，记得住你的名字。' },
+      { em: '🌟', t: '一点亮光，愿你别失去热情。' },
+      { em: '🦌', t: '一只小鹿，驮着祝福赶路。' }
+    ];
+    var gModal = document.getElementById('modalGacha');
+    if (gModal) {
+      var gBody = document.getElementById('gachaBody');
+      function pull() {
+        var g = GACHA[Math.floor(Math.random() * GACHA.length)];
+        gBody.innerHTML = '<div class="gachaEm">' + g.em + '</div><p>' + esc(g.t) + '</p>';
+      }
+      var gBtn = document.createElement('button'); gBtn.id = 'anGachaBtn'; gBtn.title = '节日扭蛋'; gBtn.textContent = '🥚';
+      document.body.appendChild(gBtn);
+      gBtn.addEventListener('click', function () { pull(); openModal(gModal); });
+      document.getElementById('gachaPull').addEventListener('click', pull);
+    }
+
+    /* 自定义倒计时 */
+    var CKEY = 'an_countdown_v1';
+    function readCount() { try { return JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { return null; } }
+    var cModal = document.getElementById('modalCount');
+    var tag = document.createElement('div'); tag.id = 'anCountTag'; tag.hidden = true;
+    document.body.appendChild(tag);
+    function renderCount() {
+      var c = readCount();
+      if (!c || !c.ts) { tag.hidden = true; return; }
+      var diff = Math.ceil((Number(c.ts) - Date.now()) / 86400000);
+      tag.hidden = false;
+      tag.textContent = (c.title || '倒数') + ' · ' + (diff > 0 ? '还有 ' + diff + ' 天' : '就是今天啦');
+    }
+    if (cModal) {
+      var ct = document.getElementById('countTitle'), cd = document.getElementById('countDate');
+      var cur = readCount();
+      if (cur) { ct.value = cur.title || ''; cd.value = new Date(Number(cur.ts)).toISOString().slice(0, 10); }
+      document.getElementById('countSave').addEventListener('click', function () {
+        if (!cd.value) { toast('选一个目标日期'); return; }
+        var ts = new Date(cd.value + 'T23:59:59').getTime();
+        localStorage.setItem(CKEY, JSON.stringify({ title: ct.value.trim() || '倒数', ts: ts }));
+        renderCount(); toast('倒数已挂上树');
+      });
+      document.getElementById('countClear').addEventListener('click', function () {
+        localStorage.removeItem(CKEY); ct.value = ''; cd.value = ''; renderCount(); toast('已清除');
+      });
+      var cBtn = document.createElement('button'); cBtn.id = 'anCountBtn'; cBtn.title = '自定义倒计时'; cBtn.textContent = '⏳';
+      document.body.appendChild(cBtn);
+      cBtn.addEventListener('click', function () { openModal(cModal); });
+    }
+    renderCount(); setInterval(renderCount, 60000);
+
+    /* 愿望回信（模板，封存愿望沿用现有愿望清单） */
+    var lBtn = document.createElement('button'); lBtn.id = 'anLetterBtn'; lBtn.title = '愿望回信'; lBtn.textContent = '✉️';
+    document.body.appendChild(lBtn);
+    lBtn.addEventListener('click', function () {
+      var m = document.getElementById('modalLetter');
+      if (!m) {
+        m = document.createElement('div'); m.className = 'modal'; m.id = 'modalLetter';
+        m.innerHTML = '<div class="sheet"><div class="sheetHead"><h3>愿望回信</h3><button class="close" data-close>✕</button></div><div class="cardStage"><div class="storyCard" id="letterBody"></div></div></div>';
+        document.body.appendChild(m);
+      }
+      document.getElementById('letterBody').innerHTML = '<p>亲爱的朋友：<br>这一年你认真地许愿、认真地生活。无论愿望实现了多少，你都已经走过了这一段。愿新的一年，温柔依旧，星光常伴。</p>';
+      openModal(m);
+    });
+  })();
+
+  /* ==================== 第三批B：装扮闯关 / 头像装扮商城 ==================== */
+  (function dressup() {
+    var modal = document.getElementById('modalDress'); if (!modal) return;
+    var starEl = document.getElementById('dressStar'), grid = document.getElementById('dressGrid'), shopRow = document.getElementById('shopRow');
+    var ORN = [
+      { ic: '🌲', name: '小树', need: 0 }, { ic: '⭐', name: '星星', need: 5 }, { ic: '🎁', name: '礼物', need: 10 },
+      { ic: '🧦', name: '袜子', need: 15 }, { ic: '🎀', name: '蝴蝶结', need: 20 }
+    ];
+    var DEC = [{ k: 'none', ic: '🚫' }, { k: '🎅', ic: '🎅' }, { k: '✨', ic: '✨' }, { k: '❄️', ic: '❄️' }, { k: '🧣', ic: '🧣' }, { k: '🎀', ic: '🎀' }];
+    function calcStar() {
+      var m = (typeof loadMoments === 'function') ? loadMoments() : { wishes: [], photos: [], shots: [], visits: 0 };
+      return (m.wishes || []).length * 2 + (m.photos || []).length * 2 + (m.shots || []).length * 3 + (m.visits || 0);
+    }
+    function renderGrid() {
+      var star = calcStar(); starEl.textContent = star;
+      grid.innerHTML = ORN.map(function (o) {
+        var on = star >= o.need;
+        return '<div class="dressCell' + (on ? '' : ' locked') + '"><div class="dc">' + o.ic + '</div><div class="dn">' + o.name + (on ? '' : ' · ' + o.need + '★') + '</div></div>';
+      }).join('');
+    }
+    function renderShop() {
+      var cur = localStorage.getItem('an_decor_v1') || 'none';
+      shopRow.innerHTML = DEC.map(function (d) {
+        return '<button class="shopItem' + (cur === d.k ? ' on' : '') + '" data-dec="' + d.k + '">' + d.ic + '</button>';
+      }).join('');
+    }
+    function applyDecor() {
+      var plate = document.getElementById('anPlate'); if (!plate) return;
+      var av = plate.querySelector('.plateAv'); if (!av) return;
+      var old = av.querySelector('.decorTip'); if (old) old.remove();
+      var dec = localStorage.getItem('an_decor_v1') || 'none';
+      if (dec !== 'none') { var sp = document.createElement('span'); sp.className = 'decorTip'; sp.textContent = dec; av.appendChild(sp); }
+    }
+    shopRow.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-dec]'); if (!b) return;
+      localStorage.setItem('an_decor_v1', b.getAttribute('data-dec')); renderShop(); applyDecor();
+    });
+    var btn = document.createElement('button'); btn.id = 'anDressBtn'; btn.title = '装扮我的树'; btn.textContent = '🎨';
+    document.body.appendChild(btn);
+    btn.addEventListener('click', function () { renderGrid(); renderShop(); openModal(modal); });
+    applyDecor(); setInterval(applyDecor, 3000);
+  })();
 }
 
 __auroraInit();

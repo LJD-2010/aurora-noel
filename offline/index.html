@@ -415,7 +415,7 @@ window.__OFFLINE__ = true;
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=06291400">
+<link rel="preload" as="script" href="tree.js?v=511F5D2E">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -831,7 +831,29 @@ window.__OFFLINE__ = true;
   .storyCard p{margin:0;font-size:13.5px;line-height:1.8;color:#e8e0d0;}
   .cloudBox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:16px 6px;min-height:140px;}
   .cloudTag{color:#ffe9bf;opacity:.92;line-height:1.2;}
-  #anCloudBtn{position:fixed;right:14px;bottom:224px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}}
+  #anCloudBtn{position:fixed;right:14px;bottom:224px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  #anFortuneBtn{position:fixed;right:14px;bottom:276px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  #anGachaBtn{position:fixed;right:14px;bottom:320px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  #anCountBtn{position:fixed;right:14px;bottom:364px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  .fortuneLv{font-size:18px;font-weight:600;color:#ffd9a8;margin-bottom:8px;}
+  .fortuneTip{margin-top:10px;font-size:12.5px;color:#9fb3cf;}
+  .gachaEm{font-size:34px;margin-bottom:8px;}
+  #anCountTag{position:fixed;right:14px;top:14px;z-index:60;padding:7px 12px;border-radius:14px;font-size:12.5px;color:#ffe9bf;background:rgba(30,30,46,.8);border:1px solid rgba(255,208,138,.3);}
+  .shakeSnow{position:absolute;top:-12px;font-size:14px;color:#fff;pointer-events:none;animation:anSnowFall 1.8s linear forwards;}
+  @keyframes anSnowFall{to{transform:translateY(110vh) rotate(360deg);opacity:.2;}}
+  .dressSec{margin:12px 0;}
+  .dressSec h4{margin:0 0 10px;font-size:14px;color:#ffe9bf;}
+  .dressNum{color:#ffd9a8;font-weight:600;}
+  .dressGrid{display:flex;flex-wrap:wrap;gap:10px;}
+  .dressCell{width:62px;padding:10px 6px;border-radius:14px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);}
+  .dressCell.locked{opacity:.35;}
+  .dressCell .dc{font-size:22px;}
+  .dressCell .dn{font-size:11px;color:#9fb3cf;margin-top:4px;}
+  .shopRow{display:flex;flex-wrap:wrap;gap:10px;}
+  .shopItem{width:52px;height:52px;border-radius:14px;font-size:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;}
+  .shopItem.on{border-color:rgba(255,208,138,.6);background:rgba(255,208,138,.12);}
+  #anDressBtn{position:fixed;right:14px;bottom:408px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  .decorTip{position:absolute;top:-12px;left:-6px;font-size:13px;}}
   .anAiBtn.busy{opacity:.5;pointer-events:none;}
   .sheetFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;}
   .counter{font-size:11px;letter-spacing:.14em;color:rgba(200,225,250,.45);}
@@ -1827,6 +1849,49 @@ window.__OFFLINE__ = true;
   </div>
 </div>
 
+<!-- 圣诞运势签 -->
+<div class="modal" id="modalFortune" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>今日运势签</h3><button class="close" data-close>✕</button></div>
+    <div class="cardStage"><div class="storyCard" id="fortuneBody"></div></div>
+    <div class="shareFoot"><button class="btn" id="fortuneAgain">再抽一支</button></div>
+  </div>
+</div>
+
+<!-- 节日扭蛋机 -->
+<div class="modal" id="modalGacha" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>节日扭蛋</h3><button class="close" data-close>✕</button></div>
+    <div class="cardStage"><div class="storyCard" id="gachaBody"></div></div>
+    <div class="shareFoot"><button class="btn" id="gachaPull">扭一颗</button></div>
+  </div>
+</div>
+
+<!-- 自定义倒计时 -->
+<div class="modal" id="modalCount" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>我的倒计时</h3><button class="close" data-close>✕</button></div>
+    <div class="wishRow"><input id="countTitle" maxlength="16" placeholder="比如：跨年 / 生日 / 考试"></div>
+    <div class="wishRow"><input id="countDate" type="date"></div>
+    <div class="shareFoot"><button class="btn primary" id="countSave">保存倒数</button><button class="btn" id="countClear">清除</button></div>
+  </div>
+</div>
+
+<!-- 装扮闯关 / 头像装扮 -->
+<div class="modal" id="modalDress" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>装扮我的树</h3><button class="close" data-close>✕</button></div>
+    <div class="dressSec">
+      <h4>星光进度 <span id="dressStar" class="dressNum">0</span></h4>
+      <div class="dressGrid" id="dressGrid"></div>
+    </div>
+    <div class="dressSec">
+      <h4>头像贴纸</h4>
+      <div class="shopRow" id="shopRow"></div>
+    </div>
+  </div>
+</div>
+
 <!-- 个人祝福卡 -->
 <div class="modal" id="modalWishCard" hidden>
   <div class="sheet">
@@ -1851,7 +1916,7 @@ window.__OFFLINE__ = true;
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=06291400"></script>
+<script src="tree.js?v=511F5D2E"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>
