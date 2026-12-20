@@ -197,14 +197,48 @@ window.__OFFLINE__ = true;
     if (!arr.length) { tip('本机还没有祝福可导出'); return; }
     var d = new Date();
     var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-    var blob = new Blob([JSON.stringify({ app: 'aurora-noel', exportedAt: d.toISOString(), wishes: arr }, null, 2)],
-      { type: 'application/json' });
+    // 一个文件两用：上半给人看，末尾带 #ANJSON# 标记的整段给导入用
+    var lines = [];
+    lines.push('极光圣诞树 · 我的祝福');
+    lines.push('导出时间：' + d.toLocaleString('zh-CN'));
+    lines.push('共 ' + arr.length + ' 条（只在这台设备上写过，别人看不到）');
+    lines.push('');
+    for (var i = 0; i < arr.length; i++) {
+      var w = arr[i] || {};
+      var when = w.ts ? new Date(Number(w.ts)).toLocaleString('zh-CN') : '';
+      var who = [w.to ? ('致 ' + w.to) : '', w.from || w.f || ''].filter(Boolean).join(' · ') || '匿名';
+      var like = Number(w.lk) ? ('　❤ ' + w.lk) : '';
+      lines.push((i + 1) + '. ' + who + (when ? '　' + when : '') + like);
+      lines.push('   ' + String(w.t || w.text || '（这一段没有文字）'));
+      lines.push('');
+    }
+    lines.push('—— 下面这行往后是给程序看的，导入靠它，别删别改 ——');
+    var txt = lines.join('\r\n') + '\r\n#ANJSON#\r\n' +
+      JSON.stringify({ app: 'aurora-noel', exportedAt: d.toISOString(), wishes: arr });
+    var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '极光圣诞树-我的祝福-' + stamp + '.json';
+    a.download = '极光圣诞树-我的祝福-' + stamp + '.txt';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    tip('已导出 ' + arr.length + ' 条祝福');
+    tip('已导出 ' + arr.length + ' 条（txt 可直接看，也能再导入）');
+  }
+
+  /* 兼容三种文件：纯 json 数组 / json 对象带 wishes / 上面那种带 #ANJSON# 的 txt */
+  function parseWishFile(text) {
+    var s = String(text).replace(/^\uFEFF/, '');
+    var tryJson = function (str) {
+      try { return JSON.parse(str); } catch (e) { return null; }
+    };
+    var obj = tryJson(s);
+    if (!obj) {
+      var k = s.indexOf('#ANJSON#');
+      if (k >= 0) obj = tryJson(s.slice(k + 8).trim());
+    }
+    if (!obj) return null;
+    if (Array.isArray(obj)) return obj;
+    if (obj && Array.isArray(obj.wishes)) return obj.wishes;
+    return null;
   }
 
   function handleImportFile(input) {
@@ -212,10 +246,8 @@ window.__OFFLINE__ = true;
     if (!f) { tip('没读到文件，请重新选一次'); return; }
     var fr = new FileReader();
     fr.onload = function () {
-      var data;
-      try { data = JSON.parse(String(fr.result)); } catch (e) { tip('这个文件不是有效 json'); return; }
-      var inc = Array.isArray(data) ? data : (data && Array.isArray(data.wishes) ? data.wishes : null);
-      if (!inc) { tip('文件里没有 wishes 列表'); return; }
+      var inc = parseWishFile(fr.result);
+      if (!inc) { tip('这个文件里没有祝福数据'); return; }
       var cur = readWall(), seen = {}, add = 0;
       for (var i = 0; i < cur.length; i++) seen[cur[i] && cur[i].id] = 1;
       for (var j = 0; j < inc.length; j++) {
@@ -240,12 +272,12 @@ window.__OFFLINE__ = true;
     if (!document.getElementById('anWallExport')) {
       var exp = document.createElement('button');
       exp.type = 'button'; exp.className = 'btn'; exp.id = 'anWallExport'; exp.textContent = '导出';
-      exp.title = '把本机祝福存成一个 json 文件，换设备或清缓存前留个底';
+      exp.title = '导出一个 txt：上半是人能读的祝福清单，末尾带数据段，之后「导入」就选它';
       var imp = document.createElement('button');
       imp.type = 'button'; imp.className = 'btn'; imp.id = 'anWallImportBtn'; imp.textContent = '导入';
-      imp.title = '从之前导出的 json 里把祝福找回来';
+      imp.title = '选之前导出的 txt（或 json）把祝福合并回来，按 id 去重';
       var file = document.createElement('input');
-      file.type = 'file'; file.accept = '.json,application/json';
+      file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json';
       file.className = 'anWallFile'; file.style.display = 'none';
       // 直接绑在元素上，别只靠 document 委托
       file.addEventListener('change', function () { handleImportFile(file); });
@@ -257,6 +289,19 @@ window.__OFFLINE__ = true;
     // 事件挂在 document 上做委托：弹层被重建/克隆也不会失效
     if (document.__anWallBound) return;
     document.__anWallBound = 1;
+    window.__anWallImport = handleImportFile; // 调试/兜底入口
+    function watchInput(inp) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        if (!inp.files || !inp.files.length) {
+          if (tries > 100) clearInterval(timer);
+          return;
+        }
+        clearInterval(timer);
+        handleImportFile(inp);
+      }, 300);
+    }
     document.addEventListener('click', function (e) {
       var t = e.target;
       if (!t || !t.id) return;
@@ -264,7 +309,7 @@ window.__OFFLINE__ = true;
       else if (t.id === 'anWallImportBtn') {
         e.preventDefault(); e.stopPropagation();
         var inp = document.querySelector('.anWallFile');
-        if (inp) inp.click(); else tip('找不到文件选择框');
+        if (inp) { inp.value = ''; inp.click(); watchInput(inp); } else tip('找不到文件选择框');
       }
     }, true);
     document.addEventListener('change', function (e) {
