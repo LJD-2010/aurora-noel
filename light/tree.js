@@ -4507,6 +4507,33 @@ function __auroraInit() {
     return w;
   }
 
+  /* ---------- #63 昵称 / 头像 ---------- */
+  var AV_ICONS = ['🎄', '⭐', '🌟', '🎅', '🎁', '❄️', '⛄', '🦌', '🍪', '🎀'];
+  function getNick() { try { return (localStorage.getItem('an_nick') || '').slice(0, 12); } catch (e) { return ''; } }
+  function getAv() { try { return localStorage.getItem('an_av') || ''; } catch (e) { return ''; } }
+  function setNick(v) { try { localStorage.setItem('an_nick', v || ''); } catch (e) { } }
+  function setAv(v) { try { localStorage.setItem('an_av', v || ''); } catch (e) { } }
+  (function initProfile() {
+    var inNick = document.getElementById('inNick');
+    var pick = document.getElementById('avPick');
+    if (inNick) {
+      inNick.value = getNick();
+      inNick.addEventListener('input', function () { setNick(inNick.value.trim()); });
+    }
+    if (pick) {
+      var av = getAv();
+      AV_ICONS.forEach(function (ic) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = ic;
+        if (ic === av) b.classList.add('on');
+        b.addEventListener('click', function () {
+          Array.prototype.forEach.call(pick.querySelectorAll('button'), function (x) { x.classList.remove('on'); });
+          b.classList.add('on'); setAv(ic);
+        });
+        pick.appendChild(b);
+      });
+    }
+  })();
+
   document.getElementById('btnPost').addEventListener('click', function () {
     if (rec.on) { toast('先把录音结束掉'); return; }
     var text = el.inText.value.trim();
@@ -4519,7 +4546,9 @@ function __auroraInit() {
       return;
     }
     try { localStorage.setItem('an_lastWishTs', String(nowTs)); } catch (e) {}
-    var newWish = addWish({ to: el.inTo.value.trim(), text: text, from: el.inFrom.value.trim(), audio: rec.data, dur: rec.dur, sg: window.__anSignData || '' });
+    var from = el.inFrom.value.trim() || getNick();
+    var av = getAv();
+    var newWish = addWish({ to: el.inTo.value.trim(), text: text, from: from, u: av, audio: rec.data, dur: rec.dur, sg: window.__anSignData || '' });
     el.inText.value = ''; el.inTo.value = ''; el.inFrom.value = '';
     el.charCount.textContent = '0';
     try { window.__anSignData = ''; } catch (e) {}
