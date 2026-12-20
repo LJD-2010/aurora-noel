@@ -3864,46 +3864,68 @@ function __auroraInit() {
     bg.addColorStop(1, '#0b1a28');
     g.fillStyle = bg; g.fillRect(0, 0, W, Hc);
 
-    // 星点
-    for (var i = 0; i < 260; i++) {
-      var sx = Math.random() * W, sy = Math.random() * Hc * 0.78;
-      var r = Math.random() * 1.7 + 0.4;
-      g.fillStyle = 'rgba(255,255,255,' + (0.18 + Math.random() * 0.62) + ')';
-      g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+    // 抓当前 3D 树景当背景；抓不到就走下面的渐变夜空兜底
+    var bgShot = false;
+    try {
+      var cv0 = document.getElementById('cv');
+      if (cv0 && cv0.width && cv0.height) {
+        try { renderer.render(scene, camera); } catch (re) {}
+        var gw0 = cv0.width, gh0 = cv0.height;
+        var s0 = Math.max(W / gw0, Hc / gh0);
+        var dw0 = gw0 * s0, dh0 = gh0 * s0;
+        g.drawImage(cv0, (W - dw0) / 2, (Hc - dh0) / 2, dw0, dh0);
+        bgShot = true;
+      }
+    } catch (e) {}
+
+    if (!bgShot) {
+      // 星点
+      for (var i = 0; i < 260; i++) {
+        var sx = Math.random() * W, sy = Math.random() * Hc * 0.78;
+        var r = Math.random() * 1.7 + 0.4;
+        g.fillStyle = 'rgba(255,255,255,' + (0.18 + Math.random() * 0.62) + ')';
+        g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill();
+      }
+
+      // 极光
+      var bands = [
+        { y: 210, h: 190, col: 'rgba(96,232,190,0.30)' },
+        { y: 300, h: 210, col: 'rgba(96,178,255,0.26)' },
+        { y: 390, h: 180, col: 'rgba(178,132,255,0.20)' }
+      ];
+      g.globalCompositeOperation = 'lighter';
+      for (var b = 0; b < bands.length; b++) {
+        var bd = bands[b];
+        var rg = g.createRadialGradient(W * 0.5, bd.y, 20, W * 0.5, bd.y, W * 0.72);
+        rg.addColorStop(0, bd.col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg;
+        g.save();
+        g.translate(W / 2, bd.y);
+        g.scale(1, bd.h / (W * 0.72));
+        g.beginPath(); g.arc(0, 0, W * 0.72, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
+      g.globalCompositeOperation = 'source-over';
+
+      // 雪地
+      var sn = g.createLinearGradient(0, Hc * 0.72, 0, Hc);
+      sn.addColorStop(0, 'rgba(200,222,242,0.0)');
+      sn.addColorStop(0.35, 'rgba(206,228,246,0.40)');
+      sn.addColorStop(1, 'rgba(228,240,252,0.62)');
+      g.fillStyle = sn;
+      g.beginPath();
+      g.moveTo(0, Hc * 0.78);
+      g.quadraticCurveTo(W * 0.5, Hc * 0.70, W, Hc * 0.80);
+      g.lineTo(W, Hc); g.lineTo(0, Hc); g.closePath();
+      g.fill();
     }
 
-    // 极光
-    var bands = [
-      { y: 210, h: 190, col: 'rgba(96,232,190,0.30)' },
-      { y: 300, h: 210, col: 'rgba(96,178,255,0.26)' },
-      { y: 390, h: 180, col: 'rgba(178,132,255,0.20)' }
-    ];
-    g.globalCompositeOperation = 'lighter';
-    for (var b = 0; b < bands.length; b++) {
-      var bd = bands[b];
-      var rg = g.createRadialGradient(W * 0.5, bd.y, 20, W * 0.5, bd.y, W * 0.72);
-      rg.addColorStop(0, bd.col);
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = rg;
-      g.save();
-      g.translate(W / 2, bd.y);
-      g.scale(1, bd.h / (W * 0.72));
-      g.beginPath(); g.arc(0, 0, W * 0.72, 0, Math.PI * 2); g.fill();
-      g.restore();
-    }
-    g.globalCompositeOperation = 'source-over';
-
-    // 雪地
-    var sn = g.createLinearGradient(0, Hc * 0.72, 0, Hc);
-    sn.addColorStop(0, 'rgba(200,222,242,0.0)');
-    sn.addColorStop(0.35, 'rgba(206,228,246,0.40)');
-    sn.addColorStop(1, 'rgba(228,240,252,0.62)');
-    g.fillStyle = sn;
-    g.beginPath();
-    g.moveTo(0, Hc * 0.78);
-    g.quadraticCurveTo(W * 0.5, Hc * 0.70, W, Hc * 0.80);
-    g.lineTo(W, Hc); g.lineTo(0, Hc); g.closePath();
-    g.fill();
+    // 顶部压暗，保证顶栏看得清
+    var scTop = g.createLinearGradient(0, 0, 0, Hc * 0.30);
+    scTop.addColorStop(0, 'rgba(4,10,18,.55)');
+    scTop.addColorStop(1, 'rgba(4,10,18,0)');
+    g.fillStyle = scTop; g.fillRect(0, 0, W, Hc * 0.30);
 
     // 底部压暗，保证标题和域名压在雪上也看得清
     var scrim = g.createLinearGradient(0, Hc * 0.70, 0, Hc);
@@ -3937,6 +3959,13 @@ function __auroraInit() {
   function paintCard(c, w, photoImg) {
     var W = c.width, Hc = c.height, g = c.getContext('2d');
     var pcx = W / 2, pcy = 368, pr = 146;
+
+    // 文字区压暗条，保证压在树景上也看得清
+    var band = g.createLinearGradient(0, 540, 0, 900);
+    band.addColorStop(0, 'rgba(4,10,18,0)');
+    band.addColorStop(0.5, 'rgba(4,10,18,.46)');
+    band.addColorStop(1, 'rgba(4,10,18,0)');
+    g.fillStyle = band; g.fillRect(0, 500, W, 440);
 
     if (photoImg) {
       g.save();
