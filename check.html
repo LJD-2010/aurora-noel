@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#04101c">
+<title>手势自检 · Aurora Noël</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;padding:18px 14px 40px;background:#06101c;color:#e8eefc;
+       font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  h1{font-size:18px;margin:0 0 6px;font-weight:600}
+  .sub{color:#8b9ab8;font-size:13px;margin:0 0 14px}
+  .stage{position:relative;width:100%;max-width:520px;aspect-ratio:4/3;border-radius:14px;overflow:hidden;
+         background:#0b1424;border:1px solid #1d283a}
+  .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .bar{display:flex;gap:8px;margin:12px 0}
+  button{flex:1;padding:12px 14px;border-radius:12px;border:0;background:#2f6bff;color:#fff;font-size:15px;cursor:pointer}
+  button.ghost{background:#16202f;color:#9fb0cc;border:1px solid #24314a}
+  button:disabled{opacity:.5}
+  .hud{padding:12px 14px;border-radius:12px;background:#0e1522;border:1px solid #1d283a;font-size:14px;color:#b9c8e2;min-height:44px}
+  .hud b{color:#ffd08a}
+  .chk{list-style:none;padding:0;margin:14px 0 0}
+  .chk li{display:flex;align-items:center;gap:10px;padding:11px 13px;margin-bottom:8px;border-radius:12px;
+          background:#0e1522;border:1px solid #1d283a;font-size:14px;color:#a9b8d4}
+  .chk li .dot{width:22px;height:22px;border-radius:50%;border:1px solid #2b3a52;display:flex;align-items:center;justify-content:center;font-size:13px;color:#5b6a85;flex:0 0 auto}
+  .chk li.ok{color:#c8f3d8;border-color:#1f5a3a;background:#0d1c17}
+  .chk li.ok .dot{background:#1f7a45;border-color:#1f7a45;color:#fff}
+  .chk li em{margin-left:auto;font-style:normal;font-size:12px;color:#6b7a96}
+  pre{margin:16px 0 0;padding:12px;border-radius:12px;background:#0b1424;border:1px solid #1d283a;
+      font-size:12px;line-height:1.65;color:#7f8fa8;white-space:pre-wrap;word-break:break-all;min-height:70px}
+</style>
+</head>
+<body>
+<h1>手势自检 · 四步</h1>
+<p class="sub">只在你手机浏览器里跑，不录像不上传。四步都打上勾，说明手势模式在你这台机器上是通的。</p>
+
+<div class="stage"><video id="v" playsinline muted autoplay></video><canvas id="cv"></canvas></div>
+
+<div class="bar">
+  <button id="go">开始自检</button>
+  <button id="stop" class="ghost" disabled>停止</button>
+</div>
+
+<div class="hud" id="hud">点「开始自检」，把整只手放进画面</div>
+
+<ol class="chk" id="chk">
+  <li data-k="fist"><span class="dot">1</span>握拳<em>保持 0.3 秒</em></li>
+  <li data-k="palm"><span class="dot">2</span>张开五指<em>保持 0.3 秒</em></li>
+  <li data-k="pinch"><span class="dot">3</span>拇指食指捏合<em>保持 0.3 秒</em></li>
+  <li data-k="point"><span class="dot">4</span>只伸食指，手掌向上抬<em>抬 3 厘米就行</em></li>
+</ol>
+
+<pre id="log">等待开始…</pre>
+
+<script type="module">
+const V = document.getElementById('v');
+const CV = document.getElementById('cv');
+const HUD = document.getElementById('hud');
+const LOG = document.getElementById('log');
+const GO = document.getElementById('go');
+const STOP = document.getElementById('stop');
+const CHK = document.getElementById('chk');
+
+const FING = [[8, 6], [12, 10], [16, 14], [20, 18]];
+let stream = null, rec = null, raf = 0, lastRun = 0, fpsT = 0, fpsN = 0, delegate = '';
+const hits = { fist: 0, palm: 0, pinch: 0, point: 0 };
+const done = { fist: 0, palm: 0, pinch: 0, point: 0 };
+let upFrom = null;
+
+function log(s) {
+  LOG.textContent = s;
+}
+
+function d3(a, b) {
+  const dx = a.x - b.x, dy = a.y - b.y, dz = (a.z - b.z) * 0.55;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
+}
+
+function metrics(lm) {
+  const palm = d3(lm[0], lm[9]);
+  const ext = [];
+  let curled = 0;
+  for (let i = 0; i < 4; i++) {
+    const tip = lm[FING[i][0]], pip = lm[FING[i][1]];
+    const curl = d3(tip, lm[0]) / d3(pip, lm[0]);
+    ext.push(curl);
+    if (curl < 1.02) curled++;
+  }
+  return {
+    palm, curled, ext,
+    pinch: d3(lm[4], lm[8]) / palm,
+    indexUp: ext[0] > 1.18 && ext[1] < 1.05 && ext[2] < 1.05 && ext[3] < 1.05 && lm[8].y < lm[6].y - 0.02,
+    x: (lm[0].x + lm[9].x) / 2,
+    y: (lm[0].y + lm[9].y) / 2
+  };
+}
+
+function mark(k, ok, note) {
+  const li = CHK.querySelector('li[data-k="' + k + '"]');
+  if (!li) return;
+  if (ok && !done[k]) {
+    done[k] = 1;
+    li.classList.add('ok');
+    li.querySelector('.dot').textContent = '✓';
+    if (note) li.querySelector('em').textContent = note;
+  }
+}
+
+function draw(lm) {
+  const w = CV.width, h = CV.height;
+  const g = CV.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  if (!lm) return;
+  const edges = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+                 [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  g.lineWidth = Math.max(2, w / 220);
+  g.strokeStyle = 'rgba(120,220,255,.95)';
+  g.beginPath();
+  for (const [a, b] of edges) {
+    g.moveTo(lm[a].x * w, lm[a].y * h);
+    g.lineTo(lm[b].x * w, lm[b].y * h);
+  }
+  g.stroke();
+  g.fillStyle = 'rgba(255,208,138,.95)';
+  for (const p of lm) {
+    g.beginPath();
+    g.arc(p.x * w, p.y * h, Math.max(2, w / 260), 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function resize() {
+  const r = CV.getBoundingClientRect();
+  CV.width = Math.max(2, Math.round(r.width));
+  CV.height = Math.max(2, Math.round(r.height));
+}
+addEventListener('resize', resize);
+
+async function start() {
+  GO.disabled = true;
+  log('正在请求摄像头…');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640, max: 960 }, height: { ideal: 480, max: 720 } },
+      audio: false
+    });
+  } catch (e) {
+    log('摄像头打不开：' + (e && e.message) + '\n如果是 iOS，需要 https 且允许相机权限。');
+    GO.disabled = false;
+    return;
+  }
+  V.srcObject = stream;
+  await V.play().catch(() => {});
+  resize();
+  STOP.disabled = false;
+
+  log('正在加载识别模型（约 9MB，第一次会慢）…');
+  const mod = await import('./hand/vision_bundle.js');
+  const Vision = mod.FilesetResolver, GR = mod.GestureRecognizer;
+  const fs = await Vision.forVisionTasks('./hand/wasm');
+  const buf = await (await fetch('./hand/gesture_recognizer.task')).arrayBuffer();
+
+  const mk = async (dev) => GR.createFromOptions(fs, {
+    baseOptions: { modelAssetBuffer: new Uint8Array(buf), delegate: dev },
+    runningMode: 'VIDEO', numHands: 1
+  });
+  try {
+    rec = await mk('GPU');
+    delegate = 'GPU';
+  } catch (e) {
+    rec = await mk('CPU');
+    delegate = 'CPU';
+  }
+
+  log('模型已加载（' + delegate + '）。把整只手放进画面，按顺序做四个动作。');
+  loop();
+}
+
+function stop() {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  V.srcObject = null;
+  GO.disabled = false;
+  STOP.disabled = true;
+  draw(null);
+  log('已停止。');
+}
+
+function loop() {
+  raf = requestAnimationFrame(loop);
+  const now = performance.now();
+  if (!rec || now - lastRun < 66) return;   // ~15fps 推理，省电
+  lastRun = now;
+  let res = null;
+  try {
+    res = rec.recognizeForVideo(V, now);
+  } catch (e) {
+    return;
+  }
+  fpsN++;
+  if (now - fpsT > 1000) {
+    fpsT = now;
+    fpsN = 0;
+  }
+
+  const lm = res && res.landmarks && res.landmarks[0];
+  const gs = res && res.gestures && res.gestures[0] && res.gestures[0][0];
+  draw(lm || null);
+
+  if (!lm) {
+    HUD.innerHTML = '没看到手 · 把手放进画面，离镜头 40–70 厘米';
+    upFrom = null;
+    return;
+  }
+
+  const m = metrics(lm);
+  const label = gs ? gs.categoryName : '-';
+  const score = gs ? gs.score : 0;
+
+  const fist = !m.indexUp && ((label === 'Closed_Fist' && score > 0.45) || (m.curled >= 3 && m.pinch > 0.55));
+  const pinch = m.pinch < 0.40;
+  const point = m.indexUp && !pinch;
+  const palm = !fist && !pinch && ((label === 'Open_Palm' && score > 0.40) || m.curled === 0);
+
+  HUD.innerHTML = '识别：<b>' + label + '</b> ' + Math.round(score * 100) + '%　' +
+    '弯曲 ' + m.curled + '/4　捏合 ' + m.pinch.toFixed(2) + '　食指 ' + (m.indexUp ? '立起' : '未立') +
+    '<br><span style="color:#7f8fa8;font-size:12px">' + delegate + ' · ~' + Math.max(1, fpsN) + 'fps 采样</span>';
+
+  hits.fist = fist ? hits.fist + 1 : 0;
+  hits.palm = palm ? hits.palm + 1 : 0;
+  hits.pinch = pinch ? hits.pinch + 1 : 0;
+
+  if (hits.fist >= 4) mark('fist', true, '通过');
+  if (hits.palm >= 4) mark('palm', true, '通过');
+  if (hits.pinch >= 4) mark('pinch', true, '通过');
+
+  if (point) {
+    if (upFrom === null) upFrom = m.y;
+    const rise = upFrom - m.y;
+    if (rise > 0.10) mark('point', true, '抬升 ' + Math.round(rise * 100) + '%');
+  } else {
+    upFrom = null;
+  }
+
+  const all = done.fist && done.palm && done.pinch && done.point;
+  if (all && !loop.__allDone) {
+    loop.__allDone = 1;
+    log('四项全部通过 🎉 手势模式在这台机器上可用。回到首页点「手势模式：关」开始用。');
+  }
+}
+
+GO.addEventListener('click', start);
+STOP.addEventListener('click', stop);
+addEventListener('pagehide', () => { if (raf) stop(); });
+</script>
+</body>
+</html>

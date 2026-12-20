@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>今年的十句 · 极光圣诞树 2026</title>
+<meta name="description" content="这一年，树上最亮的十句祝福。">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  :root{--gold:#ffd9a4;--ink:#e8eefc;--dim:#9fb7d4;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    background:radial-gradient(120% 70% at 50% -10%,#12263c 0%,#08131f 45%,#04090f 100%);
+    color:var(--ink);
+    font-family:"Noto Serif SC","Songti SC","PingFang SC","Microsoft YaHei",serif;
+    padding:46px 20px 64px;
+  }
+  .wrap{max-width:720px;margin:0 auto;}
+  .kicker{font-size:11.5px;letter-spacing:.42em;color:rgba(255,214,150,.78);text-align:center;}
+  h1{font-size:clamp(28px,7.4vw,44px);font-weight:600;letter-spacing:.1em;text-align:center;margin:14px 0 6px;}
+  .sub{text-align:center;color:var(--dim);font-size:13px;line-height:1.9;margin:0 0 34px;letter-spacing:.06em;}
+  .rule{width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,214,150,.7),transparent);margin:0 auto 34px;}
+  ol{list-style:none;margin:0;padding:0;counter-reset:q;}
+  li{
+    position:relative;padding:20px 18px 18px 58px;margin-bottom:14px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    border:1px solid rgba(255,255,255,.07);
+  }
+  li.top{border-color:rgba(255,214,150,.34);background:linear-gradient(180deg,rgba(255,214,150,.10),rgba(255,214,150,.02));box-shadow:0 0 26px rgba(255,190,110,.10) inset;}
+  li:before{
+    counter-increment:q;content:counter(q,decimal-leading-zero);
+    position:absolute;left:16px;top:18px;font:600 15px/1 Georgia,serif;color:rgba(255,214,150,.72);letter-spacing:.06em;
+  }
+  .txt{font-size:clamp(17px,4.6vw,21px);line-height:1.8;letter-spacing:.03em;margin:0 0 10px;color:#fff7e9;white-space:pre-wrap;}
+  .meta{font-size:12px;color:var(--dim);letter-spacing:.06em;display:flex;gap:12px;flex-wrap:wrap;}
+  .heart{color:#ffcfa0;}
+  .sign{display:block;max-width:56%;height:auto;margin:0 0 10px;opacity:.9;}
+  .empty{color:var(--dim);text-align:center;padding:40px 0;}
+  .foot{margin-top:38px;text-align:center;}
+  .foot .qr{width:118px;height:118px;opacity:.9;margin:8px auto 10px;display:block;border-radius:10px;}
+  .foot a{color:var(--gold);text-decoration:none;font-size:13.5px;letter-spacing:.08em;border-bottom:1px solid rgba(255,214,150,.32);padding-bottom:2px;}
+  .note{color:rgba(159,183,212,.75);font-size:11.5px;letter-spacing:.08em;margin-top:18px;}
+  .loading{color:var(--dim);text-align:center;padding:30px 0;letter-spacing:.1em;font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">A U R O R A &nbsp; N O Ë L &nbsp; 2 0 2 6</p>
+  <h1>今年的十句</h1>
+  <p class="sub" id="sub">树上被点亮最多的十句祝福<br>点一下心，就多一分光</p>
+  <div class="rule"></div>
+  <ol id="list"><li class="loading" style="list-style:none">正在把这一年的光收拢…</li></ol>
+  <div class="foot">
+    <img class="qr" src="/qr.png" alt="扫码回到树下" onerror="this.style.display='none'">
+    <a href="/">回到树下 · noel-47-82-88-159.sslip.io</a>
+    <p class="note">祝福来自每一个在树下停过一会儿的人</p>
+  </div>
+</div>
+<script>
+(function () {
+  var list = document.getElementById('list');
+  var sub = document.getElementById('sub');
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  fetch('./api/wishes', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var arr = (j && j.data && j.data.wishes) || (j && j.wishes) || [];
+      if (!arr.length) { list.innerHTML = '<li class="empty" style="list-style:none">今年的树还是白的，等你写第一句。</li>'; return; }
+      var top = arr.slice().sort(function (a, b) {
+        var la = Number(a.lk) || 0, lb = Number(b.lk) || 0;
+        if (lb !== la) return lb - la;
+        return (Number(b.ts) || 0) - (Number(a.ts) || 0);
+      }).slice(0, 10);
+      var anyLike = false;
+      for (var i = 0; i < top.length; i++) if (Number(top[i].lk) > 0) anyLike = true;
+      sub.innerHTML = anyLike
+        ? '树上被点亮最多的十句祝福<br>顺序只由点亮它的人决定'
+        : '还没有人被点亮，先按最近写下的排<br>点一下心，就能改变这个顺序';
+      var html = '';
+      for (var k = 0; k < top.length; k++) {
+        var w = top[k];
+        var lk = Number(w.lk) || 0;
+        var meta = [];
+        if (w.f) meta.push(esc(w.f));
+        if (w.o) meta.push('致 ' + esc(w.o));
+        html += '<li' + (k === 0 && lk >= 3 ? ' class="top"' : '') + '>' +
+          (w.sg ? '<img class="sign" src="' + w.sg + '" alt="">' : '') +
+          '<p class="txt">' + esc(w.t || '') + '</p>' +
+          '<div class="meta"><span>' + (meta.join(' · ') || '匿名') + '</span>' +
+          '<span class="heart">❤ ' + lk + '</span>' +
+          (w.rp && w.rp.t ? '<span>作者回复：' + esc(w.rp.t) + '</span>' : '') +
+          '</div></li>';
+      }
+      list.innerHTML = html;
+    })
+    .catch(function () {
+      list.innerHTML = '<li class="empty" style="list-style:none">这一年的光没取到，回头再刷一次。</li>';
+    });
+})();
+</script>
+</body>
+</html>

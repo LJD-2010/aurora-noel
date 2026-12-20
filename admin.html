@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>审核记录 · 极光圣诞树</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 16px 60px;background:#080c16;color:#e8eefc;
+       font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  h1{font-size:19px;margin:0 0 4px;font-weight:600}
+  .sub{color:#8b9ab8;font-size:13px;margin-bottom:18px}
+  .bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  input,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #24314a;
+        background:#0e1522;color:#e8eefc;font-size:14px;outline:none;font-family:inherit}
+  input{flex:1;min-width:160px}
+  input:focus,textarea:focus{border-color:#3f6bb0}
+  textarea{min-height:86px;resize:vertical;line-height:1.6}
+  button{padding:10px 16px;border-radius:10px;border:0;background:#2f6bff;color:#fff;font-size:14px;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:#16202f;color:#9fb0cc;border:1px solid #24314a}
+  .msg{color:#ffb46b;font-size:13px;min-height:20px;margin-bottom:10px}
+  .card{background:#0e1522;border:1px solid #1d283a;border-radius:14px;padding:14px 15px;margin-bottom:10px}
+  .txt{font-size:16px;line-height:1.5;word-break:break-word;margin-bottom:8px;white-space:pre-wrap}
+  .txt.empty{color:#5b6a85;font-style:italic}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#3a1420;color:#ff7b93;font-size:12px;margin-right:6px}
+  .meta{color:#7b8aa6;font-size:12px;line-height:1.7;word-break:break-all}
+  .meta b{color:#9fb0cc;font-weight:500}
+  .empty-all{text-align:center;color:#5b6a85;padding:40px 0}
+  .wtitle{font-size:14px;color:#9fb0cc;margin-bottom:8px}
+  .whint{font-size:12px;color:#6b7a96;margin-top:6px}
+  .wbar{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .locked{display:none}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  @media (max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:#0b1320;border:1px solid #1d283a;border-radius:12px;padding:10px 12px}
+  .kpi b{display:block;font-size:20px;color:#cfe0ff;font-weight:600;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:11.5px;color:#7b8aa6}
+  .seg{display:flex;gap:6px;margin:2px 0 10px}
+  .seg button{padding:6px 12px;border-radius:9px;background:#16202f;color:#9fb0cc;border:1px solid #24314a;font-size:12.5px}
+  .seg button.on{background:#2f6bff;color:#fff;border-color:#2f6bff}
+  canvas{width:100%;display:block}
+  .rowlist{font-size:12.5px;color:#9fb0cc;line-height:1.9}
+  .rowlist i{color:#5b6a85;font-style:normal;float:right}
+  .statusline{font-size:12.5px;line-height:1.9;color:#9fb0cc}
+  .ok{color:#4fd1a5}.bad{color:#ff6b81}
+  .who{color:#5b6a85;font-size:12px}
+  .upgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .upcell{background:#0b1320;border:1px solid #1d283a;border-radius:10px;overflow:hidden}
+  .upcell img,.upcell video{width:100%;display:block;background:#000}
+  .upcell img{cursor:zoom-in;aspect-ratio:1/1;object-fit:cover}
+  .upmeta{font-size:11px;color:#7b8aa6;padding:5px 7px;display:flex;justify-content:space-between;gap:6px}
+  .upmeta a{color:#5b8ff9;text-decoration:none;white-space:nowrap}
+  .upempty{color:#5b6a85;font-size:13px;padding:12px 2px}
+</style>
+</head>
+<body>
+<h1>被拦下的祝福</h1>
+<div class="sub">只记录最近 50 条，不会出现在祝福墙上 · <span class="who" id="who">未登录</span></div>
+
+<div class="bar">
+  <input id="k" type="password" placeholder="口令" autocomplete="current-password">
+  <button id="go">登录</button>
+  <button id="out" class="ghost">退出</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<div id="panel" class="locked">
+  <div class="bar">
+    <button id="reload" class="ghost">刷新记录</button>
+    <button id="clr" class="ghost">清空记录</button>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">自定义拦截词</div>
+    <textarea id="words" placeholder="用逗号或换行分隔，例如：某某词、某某词"></textarea>
+    <div class="whint">保存后立刻生效；只拦新提交的内容，墙上的老祝福不受影响。</div>
+    <div class="wbar"><button id="savew">保存词表</button></div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">数据看板 <span class="whint" style="display:inline">· 仅作者可见</span></div>
+    <div class="kpis">
+      <div class="kpi"><b id="kToday">–</b><span>今日访问</span></div>
+      <div class="kpi"><b id="kAll">–</b><span>累计访问</span></div>
+      <div class="kpi"><b id="kWish">–</b><span>祝福总数</span></div>
+      <div class="kpi"><b id="kShot">–</b><span>收到的照片/录屏</span></div>
+    </div>
+    <div class="seg" id="seg">
+      <button data-d="7" class="on">近 7 天</button>
+      <button data-d="14">近 14 天</button>
+      <button data-d="30">近 30 天</button>
+    </div>
+    <div style="font-size:12px;color:#7b8aa6;margin-bottom:4px">每日访问</div>
+    <canvas id="cvDay" height="150"></canvas>
+    <div style="font-size:12px;color:#7b8aa6;margin:12px 0 4px">今日每小时</div>
+    <canvas id="cvHour" height="90"></canvas>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:14px">
+      <div style="flex:1;min-width:190px">
+        <div style="font-size:12px;color:#7b8aa6;margin-bottom:4px">来源 TOP</div>
+        <div class="rowlist" id="lstRef"></div>
+      </div>
+      <div style="flex:1;min-width:190px">
+        <div style="font-size:12px;color:#7b8aa6;margin-bottom:4px">设备</div>
+        <canvas id="cvDev" height="120"></canvas>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div style="font-size:12px;color:#7b8aa6;margin-bottom:4px">祝福热门词（越大越常说）</div>
+      <canvas id="cvWords" height="170"></canvas>
+    </div>
+    <div style="margin-top:14px">
+      <div style="font-size:12px;color:#7b8aa6;margin-bottom:4px">站点状态</div>
+      <div class="statusline" id="lstStatus">读取中…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">来客上传 <span class="whint" style="display:inline" id="upSum"></span></div>
+    <div class="seg" id="upSeg">
+      <button data-k="pvt" class="on">照片流星</button>
+      <button data-k="rec">反馈录屏</button>
+      <button data-k="pub">公开截图</button>
+    </div>
+    <div class="upgrid" id="upGrid"><div class="upempty">登录后读取…</div></div>
+    <div class="whint">照片流星是访客在 🖼 里传的照片（只你可见）；反馈录屏是访客录的手势反馈；点缩略图看原图，右侧「下载」单条存到本地。</div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">祝福回复 <span class="whint" style="display:inline" id="rpSum"></span></div>
+    <div class="whint" style="margin-top:0;margin-bottom:10px">登录后读取；回复会公开显示在那句祝福下方（「作者回复」）。输入框清空再点发送，就是撤掉回复。</div>
+    <div id="rpList" style="max-height:52vh;overflow:auto"><div class="upempty">登录后读取…</div></div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">作者工具箱</div>
+    <div class="whint" style="margin-top:0;margin-bottom:10px">登录后可用；导出的是全部祝福，备份是整站数据库 + 图片。口令不再出现在链接里。</div>
+    <div class="wbar">
+      <button id="expJson" class="ghost">导出祝福 JSON</button>
+      <button id="expCsv" class="ghost">导出祝福 CSV</button>
+      <button id="dlBak" class="ghost">下载最近备份</button>
+    </div>
+    <div class="whint" id="toolMsg"></div>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script>
+(function () {
+  var API = './api/wishes/public';
+  var KEY = 'an_admin_tok';
+  var $k = document.getElementById('k');
+  var $msg = document.getElementById('msg');
+  var $list = document.getElementById('list');
+  var $words = document.getElementById('words');
+  var $panel = document.getElementById('panel');
+  var $who = document.getElementById('who');
+  var $toolMsg = document.getElementById('toolMsg');
+
+  var TOK = '';
+  try { TOK = localStorage.getItem(KEY) || ''; } catch (e) { TOK = ''; }
+
+  function hdrs(extra) {
+    var h = { 'X-Key': TOK, 'Cache-Control': 'no-cache' };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  function fmt(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+           p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function unlock(on) {
+    $panel.className = on ? '' : 'locked';
+    $who.textContent = on ? '已登录（令牌 7 天有效）' : '未登录';
+  }
+
+  function render(items) {
+    if (!items || !items.length) {
+      $list.innerHTML = '<div class="empty-all">暂时没有人被拦下 🎄</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var t = (it.t || '').trim();
+      html += '<div class="card">';
+      html += '<div class="txt' + (t ? '' : ' empty') + '">' + (t ? esc(t) : '（没有文字，只有语音）') + '</div>';
+      html += '<div class="meta">';
+      html += '<span class="tag">' + esc(it.hit || '') + '</span>';
+      if (it.o) html += '致 <b>' + esc(it.o) + '</b>　';
+      if (it.f) html += '来自 <b>' + esc(it.f) + '</b>　';
+      html += '<br>' + fmt(it.at);
+      if (it.ip) html += '　IP <b>' + esc(it.ip) + '</b>';
+      if (it.ua) html += '<br>' + esc(it.ua);
+      html += '</div></div>';
+    }
+    $list.innerHTML = html;
+  }
+
+  function load() {
+    if (!TOK) { $msg.textContent = '先输入口令登录'; return; }
+    $msg.textContent = '读取中…';
+    fetch(API + '?blocked=1&_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (o) {
+        if (o.s === 403) { out(); $msg.textContent = '登录已过期，重新输一次口令'; return; }
+        if (o.s !== 200 || !o.j || !o.j.ok) { $msg.textContent = '读取失败（' + o.s + '）'; return; }
+        unlock(true);
+        $msg.textContent = '共 ' + o.j.count + ' 条';
+        $words.value = (o.j.words || []).join('、');
+        render(o.j.items);
+      })
+      .catch(function () { $msg.textContent = '网络不行，再点一次'; });
+  }
+
+  function login() {
+    var pass = $k.value.trim();
+    if (!pass) { $msg.textContent = '先填口令'; return; }
+    $msg.textContent = '登录中…';
+    fetch('./api/admin/login', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pass: pass })
+    })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (o) {
+        if (o.s === 429) { $msg.textContent = '试太多次了，等十分钟再试'; return; }
+        if (o.s !== 200 || !o.j || !o.j.ok) { $msg.textContent = '口令不对'; return; }
+        TOK = o.j.token;
+        try { localStorage.setItem(KEY, TOK); } catch (e) { }
+        $k.value = '';
+        unlock(true);
+        load();
+        loadStats();
+        upLoad();
+        if (window.__loadReply) window.__loadReply();
+      })
+      .catch(function () { $msg.textContent = '网络不行，再点一次'; });
+  }
+
+  function out() {
+    TOK = '';
+    try { localStorage.removeItem(KEY); } catch (e) { }
+    unlock(false);
+    $list.innerHTML = '';
+    $words.value = '';
+    $msg.textContent = '';
+    try { document.getElementById('upGrid').innerHTML = '<div class="upempty">登录后读取…</div>'; document.getElementById('upSum').textContent = ''; } catch (e) { }
+  }
+
+  document.getElementById('go').onclick = login;
+  document.getElementById('out').onclick = out;
+
+  /* ===== 来客上传：照片流星 / 反馈录屏 / 公开截图 ===== */
+  var upKind = 'pvt';
+  function upLoad() {
+    var el = document.getElementById('upGrid');
+    var sum = document.getElementById('upSum');
+    if (!TOK) { el.innerHTML = '<div class="upempty">先输入口令登录。</div>'; sum.textContent = ''; return; }
+    el.innerHTML = '<div class="upempty">读取中…</div>';
+    fetch('./api/admin/files?kind=' + upKind + '&_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error('bad');
+        var items = j.items || [];
+        sum.textContent = '· 共 ' + items.length + ' 条';
+        if (!items.length) { el.innerHTML = '<div class="upempty">这一类还没有人上传。</div>'; return; }
+        var html = '', i, it, src, media;
+        for (i = 0; i < items.length; i++) {
+          it = items[i];
+          src = './api/admin/files?k=' + encodeURIComponent(TOK) + '&id=' + encodeURIComponent(it.id);
+          if (upKind === 'rec') {
+            media = '<video src="' + src + '" controls preload="metadata" playsinline></video>';
+          } else {
+            media = '<a href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" loading="lazy" alt=""></a>';
+          }
+          html += '<div class="upcell">' + media +
+            '<div class="upmeta"><span>' + fmt(it.ts).slice(5, 16) + '</span>' +
+            '<a href="' + src + '&dl=1" download="' + esc(it.name) + '">' + (it.size ? Math.max(1, Math.round(it.size / 1024)) + 'K' : '下载') + '</a></div></div>';
+        }
+        el.innerHTML = html;
+      })
+      .catch(function () { sum.textContent = ''; el.innerHTML = '<div class="upempty">没权限或网络不行，重新登录再试。</div>'; });
+  }
+  document.getElementById('upSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    upKind = b.getAttribute('data-k') || 'pvt';
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.className = x === b ? 'on' : ''; });
+    upLoad();
+  });
+
+  /* ===== 祝福回复 ===== */
+  function loadReply() {
+    var el = document.getElementById('rpList');
+    var sum = document.getElementById('rpSum');
+    if (!el) return;
+    if (!TOK) { el.innerHTML = '<div class="upempty">先输入口令登录。</div>'; sum.textContent = ''; return; }
+    el.innerHTML = '<div class="upempty">读取中…</div>';
+    fetch('./api/wishes?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var all = (j && (j.wishes || (j.data && j.data.wishes))) || [];
+        var arr = all.filter(function (w) { return w && w.id && !w.smp; }).slice(0, 60);
+        if (!arr.length) { el.innerHTML = '<div class="upempty">还没有祝福。</div>'; sum.textContent = ''; return; }
+        sum.textContent = '· 最近 ' + arr.length + ' 条';
+        el.innerHTML = '';
+        arr.forEach(function (w) {
+          var box = document.createElement('div');
+          box.style.cssText = 'padding:10px 0;border-top:1px solid rgba(255,255,255,.07)';
+          var txt = document.createElement('div');
+          txt.style.cssText = 'font-size:13.5px;line-height:1.65;color:#e8eefc';
+          var wText = w.text || w.t || (w.d ? '（语音祝福）' : '');
+          var wFrom = w.from || w.f || '';
+          txt.textContent = (wText || '（语音祝福）') + (wFrom ? '　—— ' + wFrom : '');
+          var meta = document.createElement('div');
+          meta.style.cssText = 'font-size:11px;color:#7b8aa6;margin:5px 0 7px';
+          meta.textContent = '❤ ' + (Number(w.lk) || 0) + ((w.rp && w.rp.t) ? ' · 已回复' : ' · 还没回复');
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px;align-items:center';
+          var inp = document.createElement('input');
+          inp.maxLength = 120;
+          inp.placeholder = '写一句回复…（清空保存即撤掉回复）';
+          inp.value = (w.rp && w.rp.t) || '';
+          inp.style.cssText = 'flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#e8eefc;font-size:13px;font-family:inherit';
+          var btn = document.createElement('button');
+          btn.className = 'ghost';
+          btn.textContent = '发送';
+          btn.onclick = function () {
+            btn.disabled = true;
+            btn.textContent = '…';
+            fetch('./api/wishes?op=reply', {
+              method: 'POST', cache: 'no-store',
+              headers: hdrs({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ id: w.id, text: inp.value })
+            }).then(function (r) { return r.json(); }).then(function (o) {
+              btn.disabled = false; btn.textContent = '发送';
+              if (o && o.ok) {
+                w.rp = { t: (inp.value || '').trim() };
+                meta.textContent = '❤ ' + (Number(w.lk) || 0) + ((w.rp && w.rp.t) ? ' · 已回复' : ' · 还没回复');
+              } else alert('没成功，口令可能过期了');
+            }).catch(function () { btn.disabled = false; btn.textContent = '发送'; alert('网络不给力，再试一次'); });
+          };
+          row.appendChild(inp);
+          row.appendChild(btn);
+          box.appendChild(txt);
+          box.appendChild(meta);
+          box.appendChild(row);
+          el.appendChild(box);
+        });
+      })
+      .catch(function () { el.innerHTML = '<div class="upempty">读取失败，重新登录再试。</div>'; });
+  }
+  window.__loadReply = loadReply;
+
+  document.getElementById('reload').onclick = function () { load(); upLoad(); loadReply(); };
+  document.getElementById('clr').onclick = function () {
+    if (!TOK) return;
+    fetch(API + '?op=clear', { method: 'POST', cache: 'no-store', headers: hdrs() })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) { $msg.textContent = '已清空'; render([]); }
+        else { $msg.textContent = '没权限或已过期'; }
+      })
+      .catch(function () { $msg.textContent = '网络不行，再点一次'; });
+  };
+
+  document.getElementById('savew').onclick = function () {
+    if (!TOK) return;
+    var arr = $words.value.split(/[,，、;；\s]+/).map(function (x) { return x.trim(); })
+      .filter(function (x) { return x; });
+    $msg.textContent = '保存中…';
+    fetch(API + '?op=setwords', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: hdrs({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ words: arr })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) { $msg.textContent = '词表已保存（' + j.words.length + ' 个词）'; $words.value = j.words.join('、'); }
+        else { $msg.textContent = '没权限或已过期'; }
+      })
+      .catch(function () { $msg.textContent = '网络不行，再点一次'; });
+  };
+
+  /* ---------- 数据看板 ---------- */
+  var statsDays = 7, statsData = null;
+
+  function dpr(cv) {
+    var r = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 320;
+    cv.width = Math.round(w * r);
+    cv.height = Math.round((cv.getAttribute('height') || 120) * r);
+    var g = cv.getContext('2d');
+    g.setTransform(r, 0, 0, r, 0, 0);
+    return { g: g, w: w, h: Number(cv.getAttribute('height') || 120) };
+  }
+
+  function bars(id, rows, valKey, labelKey, color) {
+    var cv = document.getElementById(id);
+    if (!cv) return;
+    var c = dpr(cv), g = c.g, w = c.w, h = c.h;
+    g.clearRect(0, 0, w, h);
+    if (!rows || !rows.length) {
+      g.fillStyle = '#5b6a85'; g.font = '12px sans-serif';
+      g.fillText('还没有数据（访问记录从今天开始）', 8, h / 2);
+      return;
+    }
+    var max = 1;
+    rows.forEach(function (r) { max = Math.max(max, Number(r[valKey]) || 0); });
+    var n = rows.length, gap = n > 16 ? 2 : 4;
+    var bw = Math.min(30, Math.max(2, (w - gap * (n - 1)) / n));
+    var totalW = bw * n + gap * (n - 1), x0 = Math.max(0, (w - totalW) / 2);
+    // 底线
+    g.strokeStyle = 'rgba(120,140,170,.18)'; g.beginPath();
+    g.moveTo(0, h - 13.5); g.lineTo(w, h - 13.5); g.stroke();
+    for (var i = 0; i < n; i++) {
+      var v = Number(rows[i][valKey]) || 0;
+      var bh = Math.max(v ? 3 : 1, (h - 16) * v / max);
+      var x = x0 + i * (bw + gap), y = h - 14 - bh;
+      var grd = g.createLinearGradient(0, y, 0, h - 14);
+      grd.addColorStop(0, color); grd.addColorStop(1, 'rgba(47,107,255,.15)');
+      g.fillStyle = v ? grd : 'rgba(120,140,170,.25)';
+      g.fillRect(x, y, bw, bh);
+    }
+    g.fillStyle = '#5b6a85'; g.font = '10px sans-serif';
+    var step = Math.max(1, Math.ceil(n / 7));
+    for (var j = 0; j < n; j += step) {
+      var lb = String(rows[j][labelKey] || '');
+      var tx = x0 + j * (bw + gap) + bw / 2;
+      g.textAlign = 'center';
+      g.fillText(lb.length > 5 ? lb.slice(5) : lb, tx, h - 2);
+    }
+    g.textAlign = 'left';
+    g.fillStyle = '#9fb0cc'; g.font = '11px sans-serif';
+    g.fillText(String(max), 2, 10);
+  }
+
+  function donut(id, rows) {
+    var cv = document.getElementById(id);
+    if (!cv) return;
+    var c = dpr(cv), g = c.g, w = c.w, h = c.h;
+    g.clearRect(0, 0, w, h);
+    var total = 0;
+    (rows || []).forEach(function (r) { total += Number(r.n) || 0; });
+    if (!total) { g.fillStyle = '#5b6a85'; g.font = '12px sans-serif'; g.fillText('暂无', 8, h / 2); return; }
+    var cols = ['#2f6bff', '#4fd1a5', '#ffd08a', '#ff7b93', '#9b8cff', '#5b6a85'];
+    var r0 = Math.min(h, w * 0.42) / 2 - 6, cx = r0 + 8, cy = h / 2, a = -Math.PI / 2;
+    rows.forEach(function (r, i) {
+      var frac = (Number(r.n) || 0) / total, a2 = a + frac * Math.PI * 2;
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r0, a, a2); g.closePath();
+      g.fillStyle = cols[i % cols.length]; g.fill();
+      a = a2;
+    });
+    g.beginPath(); g.arc(cx, cy, r0 * 0.58, 0, Math.PI * 2); g.fillStyle = '#0e1522'; g.fill();
+    g.fillStyle = '#9fb0cc'; g.font = '11px sans-serif';
+    var ly = 12;
+    rows.forEach(function (r, i) {
+      g.fillStyle = cols[i % cols.length]; g.fillRect(r0 * 2 + 16, ly - 8, 8, 8);
+      g.fillStyle = '#9fb0cc';
+      g.fillText(String(r.d) + ' ' + r.n, r0 * 2 + 28, ly);
+      ly += 15;
+    });
+  }
+
+  // 词云：按词频字号铺开，简单避让
+  function wordCloud(id, rows) {
+    var cv = document.getElementById(id);
+    if (!cv) return;
+    var c = dpr(cv), g = c.g, w = c.w, h = c.h;
+    g.clearRect(0, 0, w, h);
+    if (!rows || !rows.length) {
+      g.fillStyle = '#5b6a85'; g.font = '12px sans-serif';
+      g.fillText('祝福还不够多，词云再等等', 8, h / 2);
+      return;
+    }
+    var max = 1, min = 1e9;
+    rows.forEach(function (r) { max = Math.max(max, r.n); min = Math.min(min, r.n); });
+    var boxes = [], palette = ['#ffd08a', '#8fd8ff', '#b9ffd2', '#ffb7d0', '#c3b6ff', '#e8f1ff'];
+    for (var i = 0; i < rows.length; i++) {
+      var r0 = rows[i];
+      var t = (r0.n - min) / Math.max(1, max - min);
+      var fs = 11 + t * 19;
+      g.font = (fs > 18 ? '600 ' : '400 ') + fs.toFixed(0) + 'px "Noto Serif SC",serif';
+      var tw = g.measureText(r0.w).width;
+      var placed = false;
+      for (var k = 0; k < 60 && !placed; k++) {
+        var x = 4 + Math.random() * Math.max(1, w - tw - 8);
+        var y = fs + Math.random() * Math.max(1, h - fs - 6);
+        var box = { x: x, y: y - fs, w: tw, h: fs + 4 };
+        var hit = false;
+        for (var b = 0; b < boxes.length; b++) {
+          var o = boxes[b];
+          if (box.x < o.x + o.w + 4 && o.x < box.x + box.w + 4 && box.y < o.y + o.h + 3 && o.y < box.y + box.h + 3) { hit = true; break; }
+        }
+        if (hit) continue;
+        boxes.push(box);
+        g.fillStyle = palette[i % palette.length];
+        g.globalAlpha = 0.55 + t * 0.45;
+        g.fillText(r0.w, x, y);
+        g.globalAlpha = 1;
+        placed = true;
+      }
+    }
+  }
+
+  function renderStats() {
+    var d = statsData;
+    if (!d) return;
+    var t = d.totals || {};
+    document.getElementById('kToday').textContent = t.today || 0;
+    document.getElementById('kAll').textContent = t.visits || 0;
+    document.getElementById('kWish').textContent = t.wishes || 0;
+    var h = d.health || {}, f = h.files || {};
+    var nf = 0;
+    for (var k in f) nf += (f[k] && f[k].count) || 0;
+    document.getElementById('kShot').textContent = nf;
+    // 补齐空档：每日按统计天数铺满，整点铺满 24 小时，曲线才不会变成一整块
+    var dayMap = {}, i, dd, dk;
+    (d.daily || []).forEach(function (r) { dayMap[r.d] = Number(r.n) || 0; });
+    var dayRows = [];
+    for (i = statsDays - 1; i >= 0; i--) {
+      dd = new Date(Date.now() - i * 86400000);
+      dk = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0');
+      dayRows.push({ d: dk, n: dayMap[dk] || 0 });
+    }
+    var hourMap = {};
+    (d.hours || []).forEach(function (r) { hourMap[String(r.h)] = Number(r.n) || 0; });
+    var hourRows = [];
+    for (i = 0; i < 24; i++) hourRows.push({ h: String(i), n: hourMap[String(i)] || 0 });
+    bars('cvDay', dayRows, 'n', 'd', 'rgba(47,107,255,.95)');
+    bars('cvHour', hourRows, 'n', 'h', 'rgba(79,209,165,.95)');
+    var refs = d.refs || [], html = '';
+    refs.forEach(function (r) { html += '<div>' + esc(r.r) + '<i>' + r.n + '</i></div>'; });
+    document.getElementById('lstRef').innerHTML = html || '<div style="color:#5b6a85">暂无</div>';
+    donut('cvDev', d.devs);
+    wordCloud('cvWords', d.words);
+  }
+
+  function loadStats() {
+    if (!TOK) return;
+    fetch('./api/stats?days=' + statsDays + '&_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        statsData = j.data; renderStats();
+      })
+      .catch(function () {});
+
+    fetch('./api/status?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var st = j && j.status, el = document.getElementById('lstStatus');
+        if (!st) { el.textContent = '监控还没跑第一次（每 5 分钟一次）'; return; }
+        var ok = st.ok ? '<span class="ok">正常</span>' : '<span class="bad">异常</span>';
+        var lines = ['最近检查：' + fmt(st.at) + '　状态：' + ok +
+                     (st.ms ? '　耗时 ' + st.ms + 'ms' : '') +
+                     (st.certDays != null ? '　证书剩 ' + st.certDays + ' 天' : '')];
+        if (st.lastFail) lines.push('最近一次失败：' + fmt(st.lastFail) + '（' + esc(st.lastErr || '') + '）');
+        if (st.fails24) lines.push('24 小时内失败 ' + st.fails24 + ' 次');
+        var bd = st.backupDays;
+        if (bd == null) lines.push('最近备份：<span class="bad">没找到备份文件</span>');
+        else if (bd > 3) lines.push('最近备份：<span class="bad">' + bd + ' 天前，超过 3 天没更新</span>');
+        else lines.push('最近备份：' + bd + ' 天前');
+        el.innerHTML = lines.join('<br>');
+      })
+      .catch(function () {});
+  }
+
+  document.getElementById('seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    statsDays = Number(b.getAttribute('data-d')) || 7;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) {
+      x.className = x === b ? 'on' : '';
+    });
+    loadStats();
+  });
+  window.addEventListener('resize', function () { try { renderStats(); } catch (e) {} });
+
+  function saveBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 6000);
+  }
+
+  document.getElementById('expJson').onclick = function () {
+    if (!TOK) return;
+    $toolMsg.textContent = '正在打包…';
+    fetch('./api/export?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.blob(); })
+      .then(function (b) {
+        saveBlob(b, '极光圣诞树-祝福-' + new Date().toISOString().slice(0, 10) + '.json');
+        $toolMsg.textContent = '已下载 JSON';
+      })
+      .catch(function () { $toolMsg.textContent = '没权限或网络不行'; });
+  };
+
+  document.getElementById('expCsv').onclick = function () {
+    if (!TOK) return;
+    $toolMsg.textContent = '正在整理表格…';
+    fetch('./api/export?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.json(); })
+      .then(function (j) {
+        var arr = (j && j.wishes) || [];
+        var q2 = function (v) {
+          var s = String(v == null ? '' : v).replace(/"/g, '""');
+          return '"' + s + '"';
+        };
+        var lines = ['祝福内容,致,来自,语音时长,时间'];
+        for (var i = 0; i < arr.length; i++) {
+          var w = arr[i] || {};
+          lines.push([q2(w.t), q2(w.o), q2(w.f), q2(w.d), q2(fmt(w.ts))].join(','));
+        }
+        saveBlob(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
+          '极光圣诞树-祝福-' + new Date().toISOString().slice(0, 10) + '.csv');
+        $toolMsg.textContent = '已下载 CSV（' + arr.length + ' 条，Excel 可直接打开）';
+      })
+      .catch(function () { $toolMsg.textContent = '没权限或网络不行'; });
+  };
+
+  document.getElementById('dlBak').onclick = function () {
+    if (!TOK) return;
+    $toolMsg.textContent = '正在取最近备份…';
+    fetch('./api/backup?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.blob(); })
+      .then(function (b) {
+        saveBlob(b, 'aurora-backup-' + new Date().toISOString().slice(0, 10) + '.tar.gz');
+        $toolMsg.textContent = '已下载备份';
+      })
+      .catch(function () { $toolMsg.textContent = '没权限或网络不行'; });
+  };
+
+  $k.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+
+  if (TOK) { unlock(true); load(); loadStats(); upLoad(); }
+})();
+</script>
+</body>
+</html>

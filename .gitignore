@@ -1,0 +1,9 @@
+# 线上历史备份
+*.bak*
+# 第三方模型二进制（体积大，单独分发）
+*.task
+*.wasm
+*.gz
+# 系统文件
+Thumbs.db
+.DS_Store
