@@ -10106,8 +10106,23 @@ __auroraInit();
       if (lb) lb.setAttribute('d', dd);
     }
 
+    function prof() {
+      var name = '', av = '';
+      try { name = localStorage.getItem('an_nick') || ''; av = localStorage.getItem('an_av') || ''; } catch (e) { }
+      return { name: name.slice(0, 20), av: av.slice(0, 40) };
+    }
+    function devOf() {
+      var u = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(u)) return 'iOS';
+      if (/Android/i.test(u)) return 'Android';
+      if (/Macintosh/i.test(u)) return 'Mac';
+      if (/Windows/i.test(u)) return 'Windows';
+      return '其他';
+    }
     function beat() {
-      fetch('/api/presence?id=' + encodeURIComponent(pid), { cache: 'no-store' })
+      var p = prof();
+      var url = '/api/presence?id=' + encodeURIComponent(pid) + '&name=' + encodeURIComponent(p.name) + '&av=' + encodeURIComponent(p.av) + '&dev=' + encodeURIComponent(devOf());
+      fetch(url, { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (!j || !j.ok) return;
