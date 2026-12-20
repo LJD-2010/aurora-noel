@@ -227,7 +227,7 @@
     mb.textContent = '挡位：' + modeInfo().n;
     mb.title = '手势识别：流畅省电 / 标准更准 / 精准裁切放大（精准档首次要下约 7.8MB 关键点模型）';
     mb.onclick = function () {
-      var tags = ['fast', 'std', 'pro'], i = tags.indexOf(G.mode);
+      var tags = window.__OFFLINE__ ? ['std', 'pro'] : ['fast', 'std', 'pro'], i = tags.indexOf(G.mode);
       G.mode = tags[(i + 1) % tags.length];
       try { localStorage.setItem(MODE_KEY, G.mode); } catch (e) { }
       mb.textContent = '挡位：' + modeInfo().n;
@@ -884,7 +884,9 @@
   (function loadMode() {
     var m = 'fast';
     try { m = localStorage.getItem(MODE_KEY) || 'fast'; } catch (e) { }
-    G.mode = (m === 'std' || m === 'pro') ? m : 'fast';
+    // 离线版没打包「流畅」档要用的 gesture_recognizer + hand/wasm，默认走标准档，别让它去请求不存在的文件
+    var fallback = window.__OFFLINE__ ? 'std' : 'fast';
+    G.mode = (m === 'std' || m === 'pro') ? m : fallback;
   })();
 
   // 关键点平滑：轻量 EMA，去掉抖动但保留响应
@@ -1472,6 +1474,9 @@
   }
   function initVision(say) {
     var order = G.mode === 'pro' ? ['pro', 'std', 'fast'] : (G.mode === 'std' ? ['std', 'fast'] : ['fast']);
+    // 离线版没有 fast 档的模型文件，直接不排这一档，避免 404 兜底
+    if (window.__OFFLINE__) order = order.filter(function (k) { return k !== 'fast'; });
+    if (!order.length) order = ['std'];
     var i = 0, fails = [];
     function one(k) {
       if (k === 'fast') {

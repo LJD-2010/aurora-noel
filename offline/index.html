@@ -94,7 +94,193 @@ window.__OFFLINE__ = true;
   #modalShare,#modalWishCard,
   #railUpload,#railPhotos,#railShare,#railFeedback,#railPhoto,
   #pmWrap,#fbWrap{display:none!important}
+
+  /* 离线版没有地方存语音：写祝福里的录音块整块藏掉（整块用 JS 处理，见下面的补丁） */
+  #recBox{display:none!important}
+
+  /* 本机双击（file://）打开时：顶部提示 + 摄像头类按钮置灰 */
+  .anFileTip{
+    position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:9999;
+    display:none;align-items:center;gap:10px;max-width:min(600px,92vw);
+    padding:10px 14px;border-radius:14px;
+    background:rgba(9,24,40,.94);border:1px solid rgba(255,208,138,.4);
+    color:#ffe6bd;font:13px/1.55 system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+    box-shadow:0 12px 34px rgba(0,0,0,.5);
+  }
+  body.anFileMode .anFileTip{display:flex}
+  /* 注意：rail 按钮自带入场动画（动画会盖过普通声明），所以这里必须 !important */
+  body.anFileMode #railHead,
+  body.anFileMode #anGesture,
+  body.anFileMode #anGestureMode{opacity:.32!important;filter:grayscale(1)!important;pointer-events:none!important}
+  .anFileTip button{
+    flex:none;cursor:pointer;border-radius:999px;padding:5px 11px;
+    background:rgba(255,208,138,.14);border:1px solid rgba(255,208,138,.45);
+    color:#ffe6bd;font:12px/1 system-ui,sans-serif;
+  }
+  .anFileTip button:hover{background:rgba(255,208,138,.24)}
+
+  /* 轻量版（没有摄像头模型）：同样置灰 */
+  body.anLightMode #railHead,
+  body.anLightMode #anGesture,
+  body.anLightMode #anGestureMode{opacity:.32!important;filter:grayscale(1)!important;pointer-events:none!important}
+
+  /* 祝福墙的导出 / 导入小按钮 */
+  #anWallExport,#anWallImportBtn{padding:0 12px;font-size:12px}
 </style>
+<script>
+/* ========== 离线版补丁 2：file:// 兜底提示 / 藏语音 / 祝福墙导出导入 ========== */
+(function () {
+  var IS_FILE = location.protocol === 'file:';
+  function ready(fn) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+    else fn();
+  }
+  function tip(txt, ms) {
+    var b = document.getElementById('anToastMini');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'anToastMini';
+      b.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:10000;' +
+        'padding:9px 16px;border-radius:999px;background:rgba(9,24,40,.94);' +
+        'border:1px solid rgba(255,208,138,.4);color:#ffe6bd;font:12.5px/1.4 system-ui,sans-serif;' +
+        'opacity:0;transition:opacity .25s;pointer-events:none;max-width:86vw;text-align:center';
+      document.body.appendChild(b);
+    }
+    b.textContent = txt;
+    b.style.opacity = '1';
+    clearTimeout(b._t);
+    b._t = setTimeout(function () { b.style.opacity = '0'; }, ms || 2600);
+  }
+
+  function buildFileTip() {
+    if (!IS_FILE || document.getElementById('anFileTip')) return;
+    document.body.classList.add('anFileMode');
+    var d = document.createElement('div');
+    d.id = 'anFileTip';
+    d.className = 'anFileTip';
+    d.innerHTML = '<span>头瞄和手势要摄像头，浏览器不给 <b>file://</b> 页面这个权限。' +
+      '双击同一目录里的「启动预览.bat」，再从 127.0.0.1:8899 打开就能用。</span>' +
+      '<button type="button" id="anFileTipX">知道了</button>';
+    document.body.appendChild(d);
+    d.querySelector('#anFileTipX').onclick = function () { d.style.display = 'none'; };
+    // 兜底：万一有别的路径触发，也拦一下
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document.body) {
+        if (t.id === 'railHead' || t.id === 'anGesture' || t.id === 'anGestureMode') {
+          e.preventDefault(); e.stopPropagation();
+          tip('这个要摄像头，得用「启动预览.bat」打开');
+          return;
+        }
+        t = t.parentNode;
+      }
+    }, true);
+  }
+
+  /* 语音祝福：本机没有地方存，整块隐藏（含标题那行） */
+  function hideVoiceField() {
+    var rb = document.getElementById('recBox');
+    if (!rb) return;
+    var f = rb.closest ? rb.closest('.field') : null;
+    if (!f) { var p = rb.parentNode; while (p && p.className !== 'field') p = p.parentNode; f = p; }
+    if (f) f.style.display = 'none';
+  }
+
+  /* 祝福墙：导出 / 导入（数据就在本机 an_wall_local 里） */
+  var WALL_KEY = 'an_wall_local';
+  function readWall() {
+    try { var v = JSON.parse(localStorage.getItem(WALL_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function doExport() {
+    var arr = readWall();
+    if (!arr.length) { tip('本机还没有祝福可导出'); return; }
+    var d = new Date();
+    var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    var blob = new Blob([JSON.stringify({ app: 'aurora-noel', exportedAt: d.toISOString(), wishes: arr }, null, 2)],
+      { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '极光圣诞树-我的祝福-' + stamp + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    tip('已导出 ' + arr.length + ' 条祝福');
+  }
+
+  function handleImportFile(input) {
+    var f = input.files && input.files[0];
+    if (!f) { tip('没读到文件，请重新选一次'); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      var data;
+      try { data = JSON.parse(String(fr.result)); } catch (e) { tip('这个文件不是有效 json'); return; }
+      var inc = Array.isArray(data) ? data : (data && Array.isArray(data.wishes) ? data.wishes : null);
+      if (!inc) { tip('文件里没有 wishes 列表'); return; }
+      var cur = readWall(), seen = {}, add = 0;
+      for (var i = 0; i < cur.length; i++) seen[cur[i] && cur[i].id] = 1;
+      for (var j = 0; j < inc.length; j++) {
+        var w = inc[j];
+        if (!w || typeof w !== 'object') continue;
+        if (w.id && seen[w.id]) continue;
+        if (w.id) seen[w.id] = 1;
+        cur.push(w); add++;
+      }
+      try { localStorage.setItem(WALL_KEY, JSON.stringify(cur)); } catch (e) { tip('本机存储写不进去'); return; }
+      tip(add ? ('已导入 ' + add + ' 条，正在刷新') : '这些祝福本机已经有了');
+      if (add) setTimeout(function () { location.reload(); }, 700);
+    };
+    fr.readAsText(f);
+  }
+
+  function buildWallTools() {
+    var foot = document.querySelector('#modalWall .sheetFoot');
+    if (!foot) return;
+    var row = foot.lastElementChild;
+    if (!row || row === foot.firstElementChild) return;
+    if (!document.getElementById('anWallExport')) {
+      var exp = document.createElement('button');
+      exp.type = 'button'; exp.className = 'btn'; exp.id = 'anWallExport'; exp.textContent = '导出';
+      exp.title = '把本机祝福存成一个 json 文件，换设备或清缓存前留个底';
+      var imp = document.createElement('button');
+      imp.type = 'button'; imp.className = 'btn'; imp.id = 'anWallImportBtn'; imp.textContent = '导入';
+      imp.title = '从之前导出的 json 里把祝福找回来';
+      var file = document.createElement('input');
+      file.type = 'file'; file.accept = '.json,application/json';
+      file.className = 'anWallFile'; file.style.display = 'none';
+      // 直接绑在元素上，别只靠 document 委托
+      file.addEventListener('change', function () { handleImportFile(file); });
+      file.addEventListener('input', function () { handleImportFile(file); });
+      row.insertBefore(exp, row.firstChild);
+      row.insertBefore(imp, row.firstChild);
+      row.appendChild(file);
+    }
+    // 事件挂在 document 上做委托：弹层被重建/克隆也不会失效
+    if (document.__anWallBound) return;
+    document.__anWallBound = 1;
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === 'anWallExport') { e.preventDefault(); e.stopPropagation(); doExport(); }
+      else if (t.id === 'anWallImportBtn') {
+        e.preventDefault(); e.stopPropagation();
+        var inp = document.querySelector('.anWallFile');
+        if (inp) inp.click(); else tip('找不到文件选择框');
+      }
+    }, true);
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && t.className === 'anWallFile') handleImportFile(t);
+    }, true);
+  }
+
+  ready(function () {
+    if (window.__LIGHT__) document.body.classList.add('anLightMode');
+    buildFileTip();
+    hideVoiceField();
+    buildWallTools();
+  });
+})();
+</script>
 <meta name="description" content="极光下的 3D 圣诞树，写下你的祝福，让光点亮起来。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Aurora Noël">
