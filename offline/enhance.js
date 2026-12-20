@@ -1233,6 +1233,15 @@
   /* ---------- 手势 HUD：小窗画面 + 关节亮点 ---------- */
   var HUD_CONN = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
                   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+  function hudHidden() {
+    try { return localStorage.getItem('an-hud-hidden') === '1'; } catch (e) { return false; }
+  }
+  function hudSetHidden(h) {
+    try { localStorage.setItem('an-hud-hidden', h ? '1' : '0'); } catch (e) { }
+    var el = G.hud;
+    if (el) el.classList.toggle('hidden', !!h);
+    if (G.hudReopen) G.hudReopen.classList.toggle('show', !!h);
+  }
   function hudEl() {
     if (G.hud && doc.body.contains(G.hud)) return G.hud;
     var el = doc.createElement('div');
@@ -1241,6 +1250,24 @@
     var cv = doc.createElement('canvas');
     cv.width = 336; cv.height = 252;
     el.appendChild(cv);
+    // 右上角关闭按钮：彻底隐藏 HUD，由小呼出按钮恢复
+    var closeBtn = doc.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'hudClose';
+    closeBtn.title = '隐藏手势画面';
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    closeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); hudSetHidden(true); });
+    el.appendChild(closeBtn);
+    // 呼出按钮：HUD 被隐藏后点它恢复
+    var reopen = doc.createElement('button');
+    reopen.type = 'button';
+    reopen.id = 'anHudReopen';
+    reopen.className = 'hudReopen';
+    reopen.title = '显示手势画面';
+    reopen.textContent = '👁';
+    reopen.addEventListener('click', function () { hudSetHidden(false); });
+    doc.body.appendChild(reopen);
     // 位置记忆
     try {
       var pos = JSON.parse(localStorage.getItem('an-hud-pos') || 'null');
@@ -1280,13 +1307,23 @@
       try { localStorage.setItem('an-hud-pos', JSON.stringify({ l: Math.round(r.left), t: Math.round(r.top) })); } catch (e) { }
     });
     doc.body.appendChild(el);
-    G.hud = el; G.hudCv = cv; G.hudCx = cv.getContext('2d');
+    G.hud = el; G.hudReopen = reopen; G.hudCv = cv; G.hudCx = cv.getContext('2d');
     try { if (localStorage.getItem('an-hud-dim') === '1') el.classList.add('dim'); } catch (e) { }
+    if (hudHidden()) { el.classList.add('hidden'); reopen.classList.add('show'); }
     return el;
   }
   function hudShow(on) {
     var el = hudEl();
     el.classList.toggle('on', !!on);
+    if (!on) {
+      el.classList.remove('hidden');
+      if (G.hudReopen) G.hudReopen.classList.remove('show');
+      return;
+    }
+    // 手势开启时：若用户之前主动隐藏过，只留呼出按钮
+    var hidden = hudHidden();
+    el.classList.toggle('hidden', hidden);
+    if (G.hudReopen) G.hudReopen.classList.toggle('show', hidden);
   }
   function drawHandHud(lms) {
     if (!G.hud) return;

@@ -572,6 +572,28 @@ html.an-lowfx *::after {
 #anHandHud.on.dim { opacity: .2; }
 #anHandHud.on.dim:hover { opacity: .55; }
 #anHandHud canvas { display: block; width: 100%; height: 100%; }
+#anHandHud.hidden { display: none; }
+#anHandHud .hudClose {
+  position: absolute; top: 5px; right: 5px; z-index: 3;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 20, 32, .72); border: 1px solid rgba(255, 255, 255, .28);
+  color: #cfe6f2; font: 14px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer; padding: 0; pointer-events: auto;
+}
+#anHandHud .hudClose:hover { background: rgba(210, 80, 80, .85); border-color: rgba(255, 255, 255, .5); color: #fff; }
+#anHudReopen {
+  position: fixed; right: 92px; top: calc(50% - 22px); z-index: 44;
+  width: 44px; height: 44px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(8, 18, 30, .85); border: 1px solid rgba(140, 230, 200, .45);
+  color: #bff5c8; font: 20px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer; padding: 0;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .42), inset 0 0 16px rgba(110, 220, 200, .1);
+}
+#anHudReopen.show { display: flex; }
+#anHudReopen:hover { background: rgba(20, 38, 54, .92); }
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   #anHandHud { right: 10px; top: 56px; width: 148px; height: 111px; border-radius: 12px; }
+  #anHudReopen { right: 10px; top: 56px; width: 38px; height: 38px; font-size: 17px; }
 }
