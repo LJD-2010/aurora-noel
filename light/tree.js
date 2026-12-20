@@ -3583,8 +3583,13 @@ function __auroraInit() {
       var lk0 = Number(w0.lk) || 0;
       if (lk0 > topLk) { topLk = lk0; topWid = w0.id; }
     }
-    for (var i = 0; i < wishes.length; i++) {
-      var w = wishes[i];
+    // 点赞排行：真实祝福按点亮数降序，示例附在最后；数据 wishes 本身顺序不动
+    var realList = wishes.filter(function (w) { return !isSample(w); }).slice().sort(function (a, b) {
+      return (Number(b.lk) || 0) - (Number(a.lk) || 0);
+    });
+    var renderList = realList.concat(wishes.filter(isSample));
+    for (var i = 0; i < renderList.length; i++) {
+      var w = renderList[i];
       var meta = [];
       if (w.to) meta.push('致 ' + w.to);
       if (w.from) meta.push(w.from);
