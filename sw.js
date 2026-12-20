@@ -1,14 +1,14 @@
 /* 极光圣诞树 · Service Worker
    只做缓存加速与离线兜底：不拦 /api，不改任何上行业务。
    v3：导航改成"2.2 秒拿不到就先走本地缓存"，跨境线路抖动时不再一直干转圈。 */
-var VER = 'an-pwa-v11';
+var VER = 'an-pwa-v13';
 
 /* 首次安装就把首屏要用的东西抓下来，之后断线也能开门。
    带 ?v= 的地址要和 index.html 里写的完全一致，否则命中不了缓存。 */
 var SHELL = [
   '/', '/favicon.svg', '/favicon.png', '/manifest.json', '/config.js', '/three.min.js',
   '/poster.webp', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/tree.js?v=66533E2F', '/extra.js?v=40df9bf2', '/extra.css?v=39990d65',
+  '/tree.js?v=618979C1', '/extra.js?v=40df9bf2', '/extra.css?v=39990d65',
   '/enhance.js?v=ec35e3c1', '/enhance.css?v=F644F40C'
 ];
 

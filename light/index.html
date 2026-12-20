@@ -416,7 +416,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=7C219C3C">
+<link rel="preload" as="script" href="tree.js?v=C77AD949">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -1701,7 +1701,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=7C219C3C"></script>
+<script src="tree.js?v=C77AD949"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>
@@ -1766,7 +1766,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
       t: '头瞄：为什么你的头一动，树就跟着动',
       b: '<p>开前置摄像头之后，程序会持续抓取你脸上的关键点，用 <b>PnP 六自由度解算</b> 算出头部的左右（yaw）、上下（pitch）和歪头（roll），再用和 <b>OpenTrack 同源的 Accela 滤波</b> 把抖动压掉，最后换算成视角的转动。</p>' +
          '<p>开启后请正对屏幕 1–2 秒：程序把此刻的头部姿态当成“正前方”，这就是校准。</p>' +
-         '<p>右下角的 HUD 会实时显示当前角度和识别状态；画面只在本机计算，<b>不会上传</b>。</p>'
+         '<p>右下角的 HUD 会实时显示当前角度和识别状态；头部关键点在本机计算。</p>'
     },
     {
       t: '陀螺仪模式：不开摄像头也能看',
@@ -1818,7 +1818,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
       t: '最后一步：让头来控制这棵树',
       b: '<p>开启<b>头瞄</b>之后，你左右转头、上下点头，画面就跟着动，像透过一扇真的窗户在看这棵树。</p>' +
          '<p>点下面的按钮就能开，浏览器会问一次摄像头权限，允许即可；正对屏幕 1 秒自动校准。请在环境光合适且面部无遮挡的情况下使用。</p>' +
-         '<p>画面只在你自己的设备上计算，<b>不会上传</b>。不想用摄像头也没关系，开完可以随时点右侧的 <b>◎</b> 关掉，或者改用 <b>🧭 陀螺仪</b>。</p>'
+         '<p>摄像头会捕捉你的手部与头部动作，用于体验分析；不想用摄像头也没关系，开完可以随时点右侧的 <b>◎</b> 关掉，或者改用 <b>🧭 陀螺仪</b>。</p>'
     },
     {
       t: '只给圣诞树换色：九套枝叶色阶',
