@@ -143,6 +143,7 @@
       <button id="dlBak" class="ghost">下载最近备份</button>
       <button id="dlPvt" class="ghost">下载照片流星（图片）</button>
       <button id="dlPub" class="ghost">下载公开截图（图片）</button>
+      <button id="dlRec" class="ghost">下载全部反馈录屏（视频）</button>
     </div>
     <div class="whint" id="toolMsg"></div>
   </div>
@@ -656,14 +657,15 @@
     // 大包直接走浏览器原生下载，不先读进内存，避免大文件在 fetch/blob 阶段卡住
     var a = document.createElement('a');
     a.href = './api/admin/photos?kind=' + kind + '&k=' + encodeURIComponent(TOK) + '&_=' + Date.now();
-    a.download = 'aurora-photos-' + kind + '-' + new Date().toISOString().slice(0, 10) + '.tar';
+    a.download = 'aurora-' + kind + '-' + new Date().toISOString().slice(0, 10) + '.tar';
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
-    $toolMsg.textContent = '已开始下载' + label + '（仅图片，解压即得原图）';
+    $toolMsg.textContent = '已开始下载' + label + '（解压即得原文件）';
   }
   document.getElementById('dlPvt').onclick = function () { dlPhotos('pvt', '照片流星'); };
   document.getElementById('dlPub').onclick = function () { dlPhotos('pub', '公开截图'); };
+  document.getElementById('dlRec').onclick = function () { dlPhotos('rec', '反馈录屏'); };
 
   $k.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
 
