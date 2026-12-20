@@ -3832,8 +3832,25 @@ function __auroraInit() {
   }
   window.__anMakeClip = makeVerticalClip;
 
-  function drawWishCard(w) {
-    var W = 1080, Hc = 1440;
+  /* 卡片右下角的二维码：本地 qr.png，不联网也能画 */
+  var CARD_QR = null;
+  function ensureCardQr() {
+    if (CARD_QR) return CARD_QR;
+    CARD_QR = new Image();
+    CARD_QR.onload = function () {
+      try {
+        if (CARD_W) {
+          var ie = document.getElementById('wishCardImg');
+          var dd = document.getElementById('wishCardDown');
+          if (ie) { var d = drawWishCard(CARD_W); ie.src = d; if (dd) dd.href = d; }
+        }
+      } catch (e) {}
+    };
+    CARD_QR.src = './qr.png';
+    return CARD_QR;
+  }
+
+  function drawWishCard(w) {    var W = 1080, Hc = 1440;
     var c = document.createElement('canvas');
     c.width = W; c.height = Hc;
     var g = c.getContext('2d');
@@ -4022,8 +4039,21 @@ function __auroraInit() {
       g.fillText('—— ' + w.from, W / 2, footY);
     }
 
-    // 底部：标题 + 域名
-    g.fillStyle = 'rgba(255,246,230,0.94)';
+    // 右下角二维码：扫一下就能走到这棵树（本地图，没加载好就先不画，加载完自动补一版）
+    var qr = ensureCardQr();
+    if (qr && qr.complete && qr.naturalWidth) {
+      var qs = 186, qx = W - qs - 58, qy = Hc - qs - 92;
+      g.save();
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(qx - 13, qy - 13, qs + 26, qs + 26, 16);
+      else g.rect(qx - 13, qy - 13, qs + 26, qs + 26);
+      g.fill();
+      g.drawImage(qr, qx, qy, qs, qs);
+      g.restore();
+    }
+
+    // 底部：标题 + 域名    g.fillStyle = 'rgba(255,246,230,0.94)';
     g.font = '600 44px "PingFang SC","Microsoft YaHei",sans-serif';
     g.fillText('极光圣诞树', W / 2, Hc - 196);
     g.fillStyle = 'rgba(255,214,150,0.75)';
