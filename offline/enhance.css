@@ -669,3 +669,57 @@ html.an-lowfx *::after {
 .capFrom { color: #cdd9ee; font: 12px/1.4 "Noto Serif SC", serif; margin: 0; }
 .capLocked { color: #9fb3d4; font: 13px/1.5 "Noto Serif SC", system-ui, sans-serif; margin: 0; }
 .capEmpty { color: #9fb3d4; font: 13px/1.5 "Noto Serif SC", system-ui, sans-serif; margin: 4px 0; }
+
+/* ===== 本轮功能包样式 ===== */
+.adventTip { margin: 0 0 12px; color: #cdd9ee; font: 13px/1.6 "Noto Serif SC", system-ui, sans-serif; }
+
+/* 盲盒每日格 */
+.adventGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.advCell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,220,166,.18); color: #9fb3d4; padding: 4px; }
+.advCell b { font: 600 15px/1 system-ui, sans-serif; }
+.advCell span { font: 11px/1.25 "Noto Serif SC", serif; text-align: center; }
+.advCell.on { background: rgba(255,240,210,.12); border-color: rgba(255,220,166,.45); color: #ffe6bd; }
+
+/* 愿望清单 */
+.goalItem { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.goalItem.done .goalText { text-decoration: line-through; color: #9fb3d4; }
+.goalCheck { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,220,166,.45); background: transparent; color: #ffe6bd; cursor: pointer; font: 15px/1 system-ui, sans-serif; }
+.goalText { flex: 1; color: #f0e6cf; font: 14px/1.5 "Noto Serif SC", serif; }
+.goalDel { width: 26px; height: 26px; border: none; background: transparent; color: #c98a8a; cursor: pointer; font: 16px/1 system-ui, sans-serif; }
+
+/* 漂流祝福卡 */
+.driftCard { padding: 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,220,166,.25); }
+.driftText { margin: 0 0 8px; color: #ffe6bd; font: 16px/1.6 "Noto Serif SC", serif; }
+.driftFrom { margin: 0; color: #cdd9ee; font: 12px/1.4 "Noto Serif SC", serif; }
+
+/* DIY 布置行 */
+.decorRow { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.decorRow label { width: 64px; color: #ffe6bd; font: 13px/1.4 "Noto Serif SC", serif; }
+.decorRow select { flex: 1; padding: 9px 11px; border-radius: 11px; outline: none; background: rgba(8,16,28,.7); border: 1px solid rgba(255,220,166,.3); color: #f0e6cf; font: 13px/1.5 system-ui, sans-serif; }
+
+/* 双人合影 */
+.pairStatus { margin: 8px 0; color: #ffe6bd; font: 13px/1.5 "Noto Serif SC", serif; }
+.pairSlots { display: flex; gap: 12px; margin: 12px 0; }
+.pairSlot { flex: 1; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: 14px; border: 1px dashed rgba(255,220,166,.4); background: rgba(255,255,255,.05); color: #cdd9ee; font: 13px/1.5 "Noto Serif SC", serif; cursor: pointer; padding: 8px; }
+.pairStage { margin: 12px 0; }
+
+/* 祝福墙回礼按钮 */
+.wallCheer { background: transparent; border: none; color: #c9a7eb; cursor: pointer; font: 14px/1 system-ui, sans-serif; padding: 2px 4px; }
+
+/* 胶囊语音 */
+.capRec { padding: 9px 14px; border-radius: 11px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #cdd9ee; cursor: pointer; font: 13px/1 "Noto Serif SC", system-ui, sans-serif; }
+.capRecTip { margin-left: 10px; color: #9fb3d4; font: 12px/1.4 "Noto Serif SC", serif; }
+.capAudioBtn { margin: 4px 0; padding: 7px 12px; border-radius: 10px; background: rgba(255,240,210,.12); border: 1px solid rgba(255,220,166,.3); color: #ffe6bd; cursor: pointer; font: 12px/1 system-ui, sans-serif; }
+
+/* 列表容器 */
+.wishList { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+
+/* 壁纸模式：隐藏全部界面 */
+body.fpWallpaper .rail, body.fpWallpaper .hud, body.fpWallpaper .topbar, body.fpWallpaper .sidePanel,
+body.fpWallpaper #wishBoom, body.fpWallpaper .footer, body.fpWallpaper .nav { display: none !important; }
+
+.goalList { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.wishSub { margin: 12px 0 4px; color: #ffe6bd; font: 12px/1.4 "Noto Serif SC", serif; }
+#reportImg { width: 100%; border-radius: 14px; margin: 10px 0; }

@@ -416,7 +416,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=E857D975">
+<link rel="preload" as="script" href="tree.js?v=225651A8">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -1027,7 +1027,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script src="config.js"></script>
-  <link rel="stylesheet" href="enhance.css?v=F0FB1F21">
+  <link rel="stylesheet" href="enhance.css?v=F644F40C">
 <link rel="stylesheet" href="extra.css?v=39990d65">
   <link rel="preload" as="image" href="poster.webp" type="image/webp" fetchpriority="high">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1390,6 +1390,14 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
   <button class="railBtn" id="railPalette" title="树身配色：九种枝叶">🎨</button>
   <button class="railBtn" id="railLetter" title="雪橇来信：擦开雪读一封信">✉</button>
   <button class="railBtn" id="railMoments" title="我的树下时刻：这一年在树上留下的祝福、照片与合影">🌟</button>
+  <button class="railBtn" id="railMeteor" title="流星许愿：点一颗流星写下愿望，留在夜空">🌠</button>
+  <button class="railBtn" id="railDrift" title="祝福漂流：把祝福漂给随机一位访客">🕊</button>
+  <button class="railBtn" id="railGoals" title="愿望清单：新年立 flag，年底回来勾选">🎯</button>
+  <button class="railBtn" id="railAdvent" title="每日一格盲盒：每天解锁一句祝福">📅</button>
+  <button class="railBtn" id="railReport" title="年度树下报告：生成你的 2026 年终海报">📊</button>
+  <button class="railBtn" id="railDecor" title="装饰 DIY：选挂饰颜色位置，布置自己的树">🎀</button>
+  <button class="railBtn" id="railWallpaper" title="纯净壁纸模式：隐藏全部界面，导出无水印树景">🖼</button>
+  <button class="railBtn" id="railPair" title="双人同屏合影：两台手机进同一棵树，合一张双人竖图">👫</button>
 </nav>
 
 <div class="cineBar" id="cineBar" hidden>
@@ -1579,6 +1587,96 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
     <p class="shareTip">这张图汇总了你在这棵树上留下的祝福、照片与合影；长按图片即可保存。</p>
   </div>
 </div>
+<!-- 流星许愿 -->
+<div class="modal" id="modalMeteor" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>流星许愿</h3><button class="close" data-close>✕</button></div>
+    <div class="adventTip">把愿望写在一颗流星上，划过夜空留在下面，别人也能看到。</div>
+    <div class="wishRow"><input id="meteorText" maxlength="120" placeholder="许个愿吧…" /></div>
+    <div class="wishRow"><input id="meteorFrom" maxlength="16" placeholder="署名（可选）" /></div>
+    <div class="shareFoot"><button class="btn primary" id="meteorSave">挂上流星</button></div>
+    <div class="wishList" id="meteorList"></div>
+  </div>
+</div>
+
+<!-- 祝福漂流 -->
+<div class="modal" id="modalDrift" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>祝福漂流</h3><button class="close" data-close>✕</button></div>
+    <div class="adventTip">写一句祝福放进漂流瓶，随机漂给另一位来访的人；也可以领一条别人漂来的。</div>
+    <div class="wishRow"><input id="driftTo" maxlength="16" placeholder="写给谁（如：明年的自己）" /></div>
+    <div class="wishRow"><textarea id="driftText" maxlength="200" rows="3" placeholder="想说的话…"></textarea></div>
+    <div class="wishRow"><input id="driftFrom" maxlength="16" placeholder="署名（可选）" /></div>
+    <div class="shareFoot"><button class="btn primary" id="driftSave">漂出去</button><button class="btn" id="driftTake">领一条漂流</button></div>
+    <div class="wishList" id="driftGive"></div>
+    <div class="wishSub">我漂出去的</div>
+    <div class="wishList" id="driftMine"></div>
+  </div>
+</div>
+
+<!-- 愿望清单 -->
+<div class="modal" id="modalGoals" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>愿望清单</h3><button class="close" data-close>✕</button></div>
+    <div class="adventTip">新年立的 flag 记在这里，年底回来一个个打钩。</div>
+    <div class="wishRow"><input id="goalText" maxlength="60" placeholder="今年想做成的一件事…" /></div>
+    <div class="shareFoot"><button class="btn primary" id="goalAdd">加上清单</button></div>
+    <div class="goalList" id="goalList"></div>
+  </div>
+</div>
+
+<!-- 每日一格盲盒 -->
+<div class="modal" id="modalAdvent" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>每日一格盲盒</h3><button class="close" data-close>✕</button></div>
+    <div class="adventTip">从 12 月 1 日到 25 日，每天解锁一格一句祝福。</div>
+    <div class="adventGrid" id="adventGrid"></div>
+  </div>
+</div>
+
+<!-- 年度树下报告 -->
+<div class="modal" id="modalReport" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>年度树下报告</h3><button class="close" data-close>✕</button></div>
+    <p class="momStat" id="reportStat"></p>
+    <img id="reportImg" alt="年度树下报告" hidden>
+    <div class="shareFoot">
+      <button class="btn primary" id="reportMake">生成年度海报</button>
+      <a class="btn" id="reportDown" href="#" download="极光圣诞树-年度报告.jpg" hidden>保存图片</a>
+    </div>
+    <p class="shareTip">这张海报汇总你今年在树上留下的天数、祝福、照片与合影，长按即可保存。</p>
+  </div>
+</div>
+
+<!-- 装饰 DIY -->
+<div class="modal" id="modalDecor" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>装饰 DIY</h3><button class="close" data-close>✕</button></div>
+    <div class="decorRow"><label>挂饰</label><select id="decorOrn">
+      <option value="ball">彩球</option><option value="star">星星</option><option value="bow">蝴蝶结</option><option value="candy">糖果</option>
+    </select></div>
+    <div class="decorRow"><label>主色</label><select id="decorColor">
+      <option value="#e8b4b8">暖粉</option><option value="#f4d58d">金黄</option><option value="#9fc6e8">冰蓝</option><option value="#c9a7eb">浅紫</option><option value="#f6a6a6">珊瑚红</option>
+    </select></div>
+    <div class="decorRow"><label>挂饰密度</label><select id="decorDensity">
+      <option value="low">疏一点</option><option value="mid" selected>适中</option><option value="high">满一点</option>
+    </select></div>
+    <div class="shareFoot"><button class="btn primary" id="decorSave">布置到树上</button></div>
+  </div>
+</div>
+
+<!-- 双人同屏合影 -->
+<div class="modal" id="modalPair" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>双人同屏合影</h3><button class="close" data-close>✕</button></div>
+    <div class="adventTip">生成一个房间号发给对方，两台手机进同一棵树，各自挂上照片，最后合一张双人竖图。</div>
+    <div class="pairStatus" id="pairStatus">还没连接</div>
+    <div class="wishRow"><input id="pairCode" maxlength="24" placeholder="输入对方房间号加入" /></div>
+    <div class="shareFoot"><button class="btn primary" id="pairHost">开一个房间</button><button class="btn" id="pairJoin">加入</button><button class="btn" id="pairCopy">复制链接</button></div>
+    <div class="pairStage" id="pairStage"></div>
+    <div class="shareFoot"><button class="btn primary" id="pairShot">合成双人合影</button></div>
+  </div>
+</div>
 <!-- 个人祝福卡 -->
 <div class="modal" id="modalWishCard" hidden>
   <div class="sheet">
@@ -1603,7 +1701,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=E857D975"></script>
+<script src="tree.js?v=225651A8"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>

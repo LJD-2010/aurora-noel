@@ -597,3 +597,129 @@ html.an-lowfx *::after {
   #anHandHud { right: 10px; top: 56px; width: 148px; height: 111px; border-radius: 12px; }
   #anHudReopen { right: 10px; top: 56px; width: 38px; height: 38px; font-size: 17px; }
 }
+
+/* ==================== 合影：上传照片挂树 ==================== */
+.comboBar { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; flex-wrap: wrap; }
+#comboAdd {
+  flex: 0 1 auto; padding: 9px 14px; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 210, 140, .14); border: 1px solid rgba(255, 214, 150, .45); color: #ffe6bd;
+  font: 13px/1 "Noto Serif SC", system-ui, sans-serif;
+}
+#comboAdd:hover { background: rgba(255, 210, 140, .24); }
+.comboThumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.comboThumb {
+  position: relative; width: 54px; height: 54px; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(255, 220, 166, .5); box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+.comboThumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.comboX {
+  position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  background: rgba(8, 16, 28, .8); border: 1px solid rgba(255, 255, 255, .25); color: #e8eefc; font: 12px/1 system-ui, sans-serif;
+}
+.comboX:hover { background: rgba(210, 80, 80, .85); color: #fff; }
+.sceneRow { display: flex; gap: 8px; margin: 2px 0 12px; }
+.sceneBtn {
+  flex: 1 1 0; padding: 10px 8px; border-radius: 14px; cursor: pointer;
+  background: rgba(20, 32, 52, .8); border: 1px solid rgba(255, 214, 150, .35); color: #cdd9ee;
+  font: 13px/1 "Noto Serif SC", system-ui, sans-serif; transition: all .18s ease;
+}
+.sceneBtn:hover { background: rgba(255, 210, 140, .18); }
+.sceneBtn.on {
+  background: linear-gradient(155deg, rgba(255, 214, 150, .32), rgba(127, 123, 255, .28));
+  border-color: rgba(255, 220, 160, .7); color: #ffe6bd;
+  box-shadow: 0 4px 14px rgba(255, 200, 120, .22);
+}
+.comboWishRow { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; }
+.comboWishLabel { color: #cdd9ee; font: 13px/1 "Noto Serif SC", system-ui, sans-serif; white-space: nowrap; }
+.comboWishRow select {
+  flex: 1 1 auto; min-width: 0; padding: 8px 10px; border-radius: 12px; cursor: pointer;
+  background: rgba(20, 32, 52, .85); border: 1px solid rgba(255, 214, 150, .4); color: #ffe6bd;
+  font: 13px/1 "Noto Serif SC", system-ui, sans-serif; outline: none;
+}
+.comboWishRow select option { background: #14223a; color: #ffe6bd; }
+.comboWishRow select:disabled { opacity: .5; cursor: default; }
+.momStat { margin: 4px 0 12px; color: #cdd9ee; font: 13px/1.6 "Noto Serif SC", system-ui, sans-serif; }
+.momReview { margin: 0 0 12px; }
+.momWish { margin: 0 0 10px; color: #ffe6bd; font: 15px/1.5 "Noto Serif SC", serif; }
+.momGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+.momGrid img { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255, 220, 166, .35); }
+.momEmpty { color: #9fb3d4; font: 14px/1.6 "Noto Serif SC", system-ui, sans-serif; }
+#momentsImg { width: 100%; border-radius: 14px; margin: 10px 0; }
+.capBox { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(20, 32, 52, .55); border: 1px solid rgba(255, 220, 166, .25); }
+.capToggle { padding: 9px 14px; border-radius: 12px; cursor: pointer; background: rgba(255, 210, 140, .14); border: 1px solid rgba(255, 214, 150, .4); color: #ffe6bd; font: 13px/1 "Noto Serif SC", system-ui, sans-serif; }
+.capToggle:hover { background: rgba(255, 210, 140, .24); }
+.capForm { margin-top: 10px; }
+.capRow { margin: 8px 0; }
+.capRow input, .capRow textarea {
+  width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 11px; outline: none;
+  background: rgba(8, 16, 28, .7); border: 1px solid rgba(255, 220, 166, .3); color: #f0e6cf;
+  font: 13px/1.5 "Noto Serif SC", system-ui, sans-serif;
+}
+.capRow textarea { resize: vertical; }
+.capBtns { display: flex; gap: 8px; margin-top: 10px; }
+.capBtns button { padding: 9px 14px; border-radius: 11px; cursor: pointer; font: 13px/1 "Noto Serif SC", system-ui, sans-serif; }
+.capBtns .primary { background: linear-gradient(155deg, rgba(255, 214, 150, .34), rgba(127, 123, 255, .28)); border: 1px solid rgba(255, 220, 160, .6); color: #ffe6bd; }
+.capBtns button:last-child { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); color: #cdd9ee; }
+.capList { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.capItem { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.capItem.open { background: rgba(255, 246, 226, .1); border: 1px solid rgba(255, 220, 166, .3); }
+.capTo { color: #ffe6bd; font: 13px/1.4 "Noto Serif SC", serif; margin: 0 0 6px; }
+.capBody { color: #f0e6cf; font: 14px/1.6 "Noto Serif SC", serif; margin: 0 0 6px; white-space: pre-wrap; }
+.capFrom { color: #cdd9ee; font: 12px/1.4 "Noto Serif SC", serif; margin: 0; }
+.capLocked { color: #9fb3d4; font: 13px/1.5 "Noto Serif SC", system-ui, sans-serif; margin: 0; }
+.capEmpty { color: #9fb3d4; font: 13px/1.5 "Noto Serif SC", system-ui, sans-serif; margin: 4px 0; }
+
+/* ===== 本轮功能包样式 ===== */
+.adventTip { margin: 0 0 12px; color: #cdd9ee; font: 13px/1.6 "Noto Serif SC", system-ui, sans-serif; }
+
+/* 盲盒每日格 */
+.adventGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.advCell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,220,166,.18); color: #9fb3d4; padding: 4px; }
+.advCell b { font: 600 15px/1 system-ui, sans-serif; }
+.advCell span { font: 11px/1.25 "Noto Serif SC", serif; text-align: center; }
+.advCell.on { background: rgba(255,240,210,.12); border-color: rgba(255,220,166,.45); color: #ffe6bd; }
+
+/* 愿望清单 */
+.goalItem { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.goalItem.done .goalText { text-decoration: line-through; color: #9fb3d4; }
+.goalCheck { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,220,166,.45); background: transparent; color: #ffe6bd; cursor: pointer; font: 15px/1 system-ui, sans-serif; }
+.goalText { flex: 1; color: #f0e6cf; font: 14px/1.5 "Noto Serif SC", serif; }
+.goalDel { width: 26px; height: 26px; border: none; background: transparent; color: #c98a8a; cursor: pointer; font: 16px/1 system-ui, sans-serif; }
+
+/* 漂流祝福卡 */
+.driftCard { padding: 14px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,220,166,.25); }
+.driftText { margin: 0 0 8px; color: #ffe6bd; font: 16px/1.6 "Noto Serif SC", serif; }
+.driftFrom { margin: 0; color: #cdd9ee; font: 12px/1.4 "Noto Serif SC", serif; }
+
+/* DIY 布置行 */
+.decorRow { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.decorRow label { width: 64px; color: #ffe6bd; font: 13px/1.4 "Noto Serif SC", serif; }
+.decorRow select { flex: 1; padding: 9px 11px; border-radius: 11px; outline: none; background: rgba(8,16,28,.7); border: 1px solid rgba(255,220,166,.3); color: #f0e6cf; font: 13px/1.5 system-ui, sans-serif; }
+
+/* 双人合影 */
+.pairStatus { margin: 8px 0; color: #ffe6bd; font: 13px/1.5 "Noto Serif SC", serif; }
+.pairSlots { display: flex; gap: 12px; margin: 12px 0; }
+.pairSlot { flex: 1; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: 14px; border: 1px dashed rgba(255,220,166,.4); background: rgba(255,255,255,.05); color: #cdd9ee; font: 13px/1.5 "Noto Serif SC", serif; cursor: pointer; padding: 8px; }
+.pairStage { margin: 12px 0; }
+
+/* 祝福墙回礼按钮 */
+.wallCheer { background: transparent; border: none; color: #c9a7eb; cursor: pointer; font: 14px/1 system-ui, sans-serif; padding: 2px 4px; }
+
+/* 胶囊语音 */
+.capRec { padding: 9px 14px; border-radius: 11px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #cdd9ee; cursor: pointer; font: 13px/1 "Noto Serif SC", system-ui, sans-serif; }
+.capRecTip { margin-left: 10px; color: #9fb3d4; font: 12px/1.4 "Noto Serif SC", serif; }
+.capAudioBtn { margin: 4px 0; padding: 7px 12px; border-radius: 10px; background: rgba(255,240,210,.12); border: 1px solid rgba(255,220,166,.3); color: #ffe6bd; cursor: pointer; font: 12px/1 system-ui, sans-serif; }
+
+/* 列表容器 */
+.wishList { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+
+/* 壁纸模式：隐藏全部界面 */
+body.fpWallpaper .rail, body.fpWallpaper .hud, body.fpWallpaper .topbar, body.fpWallpaper .sidePanel,
+body.fpWallpaper #wishBoom, body.fpWallpaper .footer, body.fpWallpaper .nav { display: none !important; }
+
+.goalList { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.wishSub { margin: 12px 0 4px; color: #ffe6bd; font: 12px/1.4 "Noto Serif SC", serif; }
+#reportImg { width: 100%; border-radius: 14px; margin: 10px 0; }
