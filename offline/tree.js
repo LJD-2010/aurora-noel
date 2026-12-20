@@ -4337,8 +4337,11 @@ function __auroraInit() {
         if (im) im.src = out;
         if (dl) { dl.href = out; dl.setAttribute('download', name); }
         if (box) openModal(box);
-        // 首次生成自动保存本机；弹窗里增删照片只刷新预览，不重复下载
-        if (!fromCombo) saveShot(out, name);
+        // 首次生成：保存本机，同时留一份到作者后台（私有通道，不在公开页列出）；弹窗里增删照片只刷新预览，不重复上传
+        if (!fromCombo) {
+          saveShot(out, name);
+          if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () {});
+        }
         toast('合影做好了，长按图片保存即可');
       };
       img.onerror = function () { toast('生成失败，再点一次'); };
