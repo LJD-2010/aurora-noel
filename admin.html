@@ -118,6 +118,24 @@
   </div>
 
   <div class="card">
+    <div class="wtitle">实时在树下 <span class="whint" id="presSum"></span></div>
+    <div id="presList" class="rowlist">登录后读取…</div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">待审祝福 <span class="whint" id="pendSum"></span></div>
+    <div class="whint" style="margin-top:0;margin-bottom:10px">新留言先进入待审，放行后才对访客公开；屏蔽则直接移除。</div>
+    <div id="pendList"><div class="upempty">登录后读取…</div></div>
+  </div>
+
+  <div class="card">
+    <div class="wtitle">举报记录</div>
+    <div id="repList" class="rowlist"><div class="upempty">登录后读取…</div></div>
+    <div class="wtitle" style="margin-top:14px">后台操作日志</div>
+    <div id="alogList" class="rowlist"><div class="upempty">登录后读取…</div></div>
+  </div>
+
+  <div class="card">
     <div class="wtitle">来客上传 <span class="whint" style="display:inline" id="upSum"></span></div>
     <div class="seg" id="upSeg">
       <button data-k="pvt" class="on">照片流星</button>
@@ -140,6 +158,7 @@
     <div class="wbar">
       <button id="expJson" class="ghost">导出祝福 JSON</button>
       <button id="expCsv" class="ghost">导出祝福 CSV</button>
+      <button id="expFiles" class="ghost">导出文件清单 CSV</button>
       <button id="dlBak" class="ghost">下载最近备份</button>
       <button id="dlPvt" class="ghost">下载照片流星（图片）</button>
       <button id="dlPub" class="ghost">下载公开截图（图片）</button>
@@ -371,7 +390,88 @@
   }
   window.__loadReply = loadReply;
 
-  document.getElementById('reload').onclick = function () { load(); upLoad(); loadReply(); };
+  /* ===== 实时在线 ===== */
+  function loadPresence() {
+    var el = document.getElementById('presList'), sum = document.getElementById('presSum');
+    if (!TOK) { el.innerHTML = '<div class="upempty">先登录。</div>'; return; }
+    fetch('./api/presence?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(r => r.json()).then(j => {
+        if (!j || !j.ok) { el.innerHTML = '<div class="upempty">读取失败。</div>'; return; }
+        sum.textContent = '· 当前 ' + j.n + ' 人';
+        var ps = j.peers || [];
+        if (!ps.length) { el.innerHTML = '<div class="upempty">现在树下没有人。</div>'; return; }
+        el.innerHTML = ps.map(p => {
+          var sec = p.at || 0, min = Math.floor(sec / 60), ss = sec % 60;
+          var stay = min > 0 ? min + '分' + ss + '秒' : ss + '秒';
+          return '<div>' + esc(p.name || '未署名') + ' <i>' + esc(p.dev || '') + ' · 停留 ' + stay + (p.ip ? ' · ' + esc(p.ip) : '') + '</i></div>';
+        }).join('');
+      }).catch(() => { el.innerHTML = '<div class="upempty">网络不行。</div>'; });
+  }
+
+  /* ===== 待审祝福 ===== */
+  function loadPending() {
+    var el = document.getElementById('pendList'), sum = document.getElementById('pendSum');
+    if (!TOK) { el.innerHTML = '<div class="upempty">先登录。</div>'; return; }
+    fetch('./api/wishes?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(r => r.json()).then(j => {
+        var arr = (j && j.pending) || [];
+        sum.textContent = '· 待审 ' + arr.length + ' 条';
+        if (!arr.length) { el.innerHTML = '<div class="upempty">没有待审祝福。</div>'; return; }
+        el.innerHTML = '';
+        arr.forEach(w => {
+          var box = document.createElement('div');
+          box.style.cssText = 'padding:10px 0;border-top:1px solid rgba(255,255,255,.07)';
+          var txt = document.createElement('div');
+          txt.style.cssText = 'font-size:13.5px;line-height:1.65;color:#e8eefc';
+          txt.textContent = (w.t || '（语音祝福）') + (w.f ? '　—— ' + w.f : '');
+          var meta = document.createElement('div');
+          meta.style.cssText = 'font-size:11px;color:#7b8aa6;margin:5px 0 7px';
+          meta.textContent = fmt(w.ts);
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px';
+          var ok = document.createElement('button'); ok.textContent = '放行';
+          var no = document.createElement('button'); no.className = 'ghost'; no.textContent = '屏蔽';
+          function act(op, btn) {
+            btn.disabled = true; btn.textContent = '…';
+            fetch('./api/wishes?op=' + op, { method: 'POST', cache: 'no-store',
+              headers: hdrs({ 'Content-Type': 'application/json' }), body: JSON.stringify({ id: w.id }) })
+              .then(r => r.json()).then(o => {
+                if (o && o.ok) { loadPending(); loadReply(); }
+                else { btn.disabled = false; btn.textContent = op === 'approve' ? '放行' : '屏蔽'; alert('没成功，口令可能过期'); }
+              }).catch(() => { btn.disabled = false; btn.textContent = op === 'approve' ? '放行' : '屏蔽'; alert('网络不给力'); });
+          }
+          ok.onclick = () => act('approve', ok);
+          no.onclick = () => act('reject', no);
+          row.appendChild(ok); row.appendChild(no);
+          box.appendChild(txt); box.appendChild(meta); box.appendChild(row);
+          el.appendChild(box);
+        });
+      }).catch(() => { el.innerHTML = '<div class="upempty">读取失败。</div>'; });
+  }
+
+  /* ===== 举报 / 操作日志 ===== */
+  function loadReports() {
+    var el = document.getElementById('repList'); if (!el) return;
+    if (!TOK) { el.innerHTML = '<div class="upempty">先登录。</div>'; return; }
+    fetch('./api/admin/reports?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(r => r.json()).then(j => {
+        var arr = (j && j.items) || [];
+        if (!arr.length) { el.innerHTML = '<div class="upempty">暂无举报。</div>'; return; }
+        el.innerHTML = arr.map(r => '<div>' + esc(r.reason || '举报') + ' <i>' + fmt(r.at) + (r.ip ? ' · ' + esc(r.ip) : '') + '</i></div>').join('');
+      }).catch(() => { el.innerHTML = '<div class="upempty">读取失败。</div>'; });
+  }
+  function loadAlog() {
+    var el = document.getElementById('alogList'); if (!el) return;
+    if (!TOK) { el.innerHTML = '<div class="upempty">先登录。</div>'; return; }
+    fetch('./api/admin/alog?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(r => r.json()).then(j => {
+        var arr = (j && j.items) || [];
+        if (!arr.length) { el.innerHTML = '<div class="upempty">暂无日志。</div>'; return; }
+        el.innerHTML = arr.map(a => '<div>' + esc(a.act || '') + ' <i>' + fmt(a.at) + (a.ip ? ' · ' + esc(a.ip) : '') + (a.detail ? ' · ' + esc(a.detail) : '') + '</i></div>').join('');
+      }).catch(() => { el.innerHTML = '<div class="upempty">读取失败。</div>'; });
+  }
+
+  document.getElementById('reload').onclick = function () { load(); upLoad(); loadReply(); loadPresence(); loadPending(); loadReports(); loadAlog(); };
   document.getElementById('clr').onclick = function () {
     if (!TOK) return;
     fetch(API + '?op=clear', { method: 'POST', cache: 'no-store', headers: hdrs() })
@@ -617,27 +717,22 @@
       .catch(function () { $toolMsg.textContent = '没权限或网络不行'; });
   };
 
-  document.getElementById('expCsv').onclick = function () {
+  function dlCsv(kind, label, name) {
     if (!TOK) return;
     $toolMsg.textContent = '正在整理表格…';
-    fetch('./api/export?_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
-      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.json(); })
-      .then(function (j) {
-        var arr = (j && j.wishes) || [];
-        var q2 = function (v) {
-          var s = String(v == null ? '' : v).replace(/"/g, '""');
-          return '"' + s + '"';
-        };
-        var lines = ['祝福内容,致,来自,语音时长,时间'];
-        for (var i = 0; i < arr.length; i++) {
-          var w = arr[i] || {};
-          lines.push([q2(w.t), q2(w.o), q2(w.f), q2(w.d), q2(fmt(w.ts))].join(','));
-        }
-        saveBlob(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
-          '极光圣诞树-祝福-' + new Date().toISOString().slice(0, 10) + '.csv');
-        $toolMsg.textContent = '已下载 CSV（' + arr.length + ' 条，Excel 可直接打开）';
+    fetch('./api/export.csv?kind=' + kind + '&_=' + Date.now(), { cache: 'no-store', headers: hdrs() })
+      .then(function (r) { if (r.status === 403) throw new Error('403'); return r.blob(); })
+      .then(function (b) {
+        saveBlob(b, name);
+        $toolMsg.textContent = '已下载' + label + '（Excel 可直接打开）';
       })
       .catch(function () { $toolMsg.textContent = '没权限或网络不行'; });
+  }
+  document.getElementById('expCsv').onclick = function () {
+    dlCsv('wishes', '祝福 CSV', '极光圣诞树-祝福-' + new Date().toISOString().slice(0, 10) + '.csv');
+  };
+  document.getElementById('expFiles').onclick = function () {
+    dlCsv('files', '文件清单 CSV', '极光圣诞树-文件清单-' + new Date().toISOString().slice(0, 10) + '.csv');
   };
 
   document.getElementById('dlBak').onclick = function () {
@@ -669,7 +764,8 @@
 
   $k.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
 
-  if (TOK) { unlock(true); load(); loadStats(); upLoad(); if (window.__loadReply) window.__loadReply(); }
+  if (TOK) { unlock(true); load(); loadStats(); upLoad(); if (window.__loadReply) window.__loadReply(); loadPresence(); loadPending(); loadReports(); loadAlog(); }
+  setInterval(function () { if (TOK) loadPresence(); }, 15000);
 })();
 </script>
 </body>
