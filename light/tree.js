@@ -4432,7 +4432,7 @@ function __auroraInit() {
           saveShot(out, name);
           if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () {});
         }
-        toast('合影做好了，长按图片保存即可');
+        toast('合影做好了，已存到下载文件夹');
       };
       img.onerror = function () { toast('生成失败，再点一次'); };
       img.src = src;
@@ -5832,13 +5832,18 @@ function __auroraInit() {
 
   function saveShot(data, name) {
     try {
+      var blob = dataURLtoBlob(data);
+      var url = blob ? URL.createObjectURL(blob) : data;
       var a = document.createElement('a');
-      a.href = data;
+      a.href = url;
       a.download = name;
       a.rel = 'noopener';
       document.body.appendChild(a);
       a.click();
-      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+      setTimeout(function () {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        if (blob) URL.revokeObjectURL(url);
+      }, 1000);
     } catch (e) { }
   }
 
@@ -8491,7 +8496,7 @@ function __auroraInit() {
       dl.href = out; dl.hidden = false; dl.setAttribute('download', name);
       saveShot(out, name);
       if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () {});
-      toast('时间线竖图做好了，长按图片保存即可');
+      toast('时间线竖图做好了，已存到下载文件夹');
     }
 
     btn.addEventListener('click', function () { render(); openModal(box); });
@@ -9130,7 +9135,7 @@ function __auroraInit() {
         saveShot(out, name);
         if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () { });
         if (stat) stat.textContent = nd + ' 天在树下 · ' + nw + ' 句祝福 · ' + np + ' 张照片 · ' + ns + ' 次合影';
-        toast('年度海报做好了，长按图片保存即可');
+        toast('年度海报做好了，已存到下载文件夹');
       }
       btn.addEventListener('click', function () {
         if (stat) stat.textContent = '正在汇总这一年…';
