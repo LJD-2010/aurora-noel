@@ -3568,6 +3568,12 @@ function __auroraInit() {
   var LIKED_LS = 'an_liked';
   var likedIds = [];
   try { likedIds = JSON.parse(localStorage.getItem(LIKED_LS) || '[]') || []; } catch (e) { likedIds = []; }
+  var featuredIds = [];
+  (function loadFeatured() {
+    fetch('/api/featured').then(function (r) { return r.json(); }).then(function (j) {
+      featuredIds = (j && j.ids) || []; renderWall();
+    }).catch(function () { });
+  })();
   function renderWall() {
     if (!wishes.length) {
       el.wallList.innerHTML = '<div class="empty">还没有祝福，写第一条吧</div>';
@@ -3601,8 +3607,10 @@ function __auroraInit() {
       var liked = likedIds.indexOf(w.id) >= 0;
       var likeBtn = '<button class="wallLike' + (liked ? ' on' : '') + '" data-like="' + w.id + '">❤ ' + lkN + '</button>';
       var isTop = !smp && topLk >= 3 && w.id === topWid;
+      var isFav = featuredIds.indexOf(w.id) >= 0;
       var reply = (w.rp && w.rp.t) ? '<p class="wallReply">作者回复：' + esc(w.rp.t) + '</p>' : '';
-      html += '<div class="wallItem' + (w.id === activeId ? ' on' : '') + (smp ? ' smp' : '') + (isTop ? ' bright' : '') + '" data-id="' + w.id + '">' +
+      html += '<div class="wallItem' + (w.id === activeId ? ' on' : '') + (smp ? ' smp' : '') + (isTop ? ' bright' : '') + (isFav ? ' fav' : '') + '" data-id="' + w.id + '">' +
+        (isFav ? '<span class="wallFav">★ 精选</span>' : '') +
         (isTop ? '<span class="wallTop">今夜最亮 · ' + lkN + ' 人点亮</span>' : '') +
         '<p class="wallText">' + esc(w.text || (hasVoice(w) ? '（一段语音祝福）' : '')) + '</p>' +
         (w.sg ? '<img class="wallSign" src="' + w.sg + '" alt="">' : '') +
