@@ -415,7 +415,7 @@ window.__OFFLINE__ = true;
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=4e2c14a1">
+<link rel="preload" as="script" href="tree.js?v=D18677AF">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -1026,7 +1026,7 @@ window.__OFFLINE__ = true;
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script src="config.js"></script>
-  <link rel="stylesheet" href="enhance.css?v=12fd174e">
+  <link rel="stylesheet" href="enhance.css?v=F0FB1F21">
 <link rel="stylesheet" href="extra.css?v=39990d65">
   <link rel="preload" as="image" href="poster.webp" type="image/webp" fetchpriority="high">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1388,6 +1388,7 @@ window.__OFFLINE__ = true;
 <button class="railBtn" id="railPhoto" title="合影：把这棵树和我这句祝福印成一张竖图">🤳</button>
   <button class="railBtn" id="railPalette" title="树身配色：九种枝叶">🎨</button>
   <button class="railBtn" id="railLetter" title="雪橇来信：擦开雪读一封信">✉</button>
+  <button class="railBtn" id="railMoments" title="我的树下时刻：这一年在树上留下的祝福、照片与合影">🌟</button>
 </nav>
 
 <div class="cineBar" id="cineBar" hidden>
@@ -1505,6 +1506,7 @@ window.__OFFLINE__ = true;
     <div class="shareFoot">
       <a class="btn primary" id="shareDown" href="#" download="极光圣诞树-分享卡片.jpg">保存图片</a>
       <button class="btn" id="shareClip">生成 8 秒竖版视频</button>
+      <button class="btn" id="arShot">📷 实景合影</button>
       <a class="btn" href="year.html">今年的十句</a>
     </div>
   </div>
@@ -1521,6 +1523,10 @@ window.__OFFLINE__ = true;
 <!-- 树身配色：九套枝叶色阶（参考「雪夜来信」蓝 / 粉树形） -->
 <div class="fbWrap" id="palWrap" hidden>
   <div class="fbCard">
+    <div class="sceneRow" id="sceneRow">
+      <button type="button" class="sceneBtn" data-scene="0">🎄 圣诞雪夜</button>
+      <button type="button" class="sceneBtn" data-scene="1">🎆 跨年夜蓝</button>
+    </div>
     <div class="fbKick">Tree palette · 九种枝叶</div>
     <h2 class="fbTitle">只给圣诞树换颜色</h2>
     <p class="fbText">只改变树身枝叶的颜色和明暗，天空、雪地、城堡、雪人、礼盒和挂饰都保持原样。粉蓝与樱粉参考了「雪夜来信」的蓝粉枝叶色阶，选好的颜色会记住。</p>
@@ -1555,6 +1561,23 @@ window.__OFFLINE__ = true;
 
 
 <div class="bloomCards" id="bloomCards"></div>
+<!-- 我的树下时刻：年终时间线 -->
+<div class="modal" id="modalMoments" hidden>
+  <div class="sheet">
+    <div class="sheetHead">
+      <h3>我的树下时刻</h3>
+      <button class="close" data-close>✕</button>
+    </div>
+    <p class="momStat" id="momStat"></p>
+    <div class="momReview" id="momReview"></div>
+    <img id="momentsImg" alt="我的树下时刻" hidden>
+    <div class="shareFoot">
+      <button class="btn primary" id="momentsMake">生成竖图</button>
+      <a class="btn" id="momentsDown" href="#" download="极光圣诞树-我的树下时刻.jpg" hidden>保存图片</a>
+    </div>
+    <p class="shareTip">这张图汇总了你在这棵树上留下的祝福、照片与合影；长按图片即可保存。</p>
+  </div>
+</div>
 <!-- 个人祝福卡 -->
 <div class="modal" id="modalWishCard" hidden>
   <div class="sheet">
@@ -1579,7 +1602,7 @@ window.__OFFLINE__ = true;
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=4e2c14a1"></script>
+<script src="tree.js?v=D18677AF"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>

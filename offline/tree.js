@@ -675,6 +675,7 @@ function __auroraInit() {
       M.trail.material.color.setHex(0xdff4ff);
     }
     M.g.visible = true;
+    if (window.__anSfx) window.__anSfx.wind();
   }
 
   (function buildMeteors() {
@@ -1185,6 +1186,7 @@ function __auroraInit() {
       });
     }
     SCATTER = list;
+    if (window.__anSfx) window.__anSfx.rustle();
     return true;
   };
   function stepScatter(dt) {
@@ -1382,6 +1384,7 @@ function __auroraInit() {
       });
     }
     BLOOM = { t: 0, leaves: leaves, skel: skel, photos: ph, cards: spawnBloomCards(), frozenO: false, frozenI: false };
+    if (window.__anSfx) window.__anSfx.bell();
     return true;
   }
 
@@ -4215,12 +4218,53 @@ function __auroraInit() {
       return lines.slice(0, 4);
     }
 
+    /* 实景合影：前置摄像头帧作为背景，3D 树作为前景叠加 */
+    var arOn = false, arStream = null, arVideo = null;
+    function startAr() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('这台设备没有摄像头'); return; }
+      if (arOn) { stopAr(); return; }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false })
+        .then(function (stream) {
+          arStream = stream;
+          arVideo = document.createElement('video');
+          arVideo.autoplay = true; arVideo.muted = true; arVideo.setAttribute('playsinline', '');
+          arVideo.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0;pointer-events:none;';
+          arVideo.srcObject = stream;
+          document.body.appendChild(arVideo);
+          var p = arVideo.play(); if (p && p.catch) p.catch(function () { });
+          arOn = true;
+          toast('实景合影已开 · 再点一次关闭');
+          shoot(true);
+        })
+        .catch(function () { toast('摄像头打不开，检查一下权限'); });
+    }
+    function stopAr() {
+      arOn = false;
+      if (arStream) { try { arStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } arStream = null; }
+      if (arVideo && arVideo.parentNode) arVideo.parentNode.removeChild(arVideo);
+      arVideo = null;
+    }
+
     /* 合影里要挂上树的照片：初始取当前已挂的照片，可在弹窗里增删 */
     var comboPhotos = [];
     function loadCombo() {
       if (!comboPhotos.length && window.__anPhotoUrls) comboPhotos = window.__anPhotoUrls().slice();
     }
     function applyCombo() { if (window.__anTreePhotos) window.__anTreePhotos(comboPhotos); }
+
+    /* 印到合影上的祝福：默认自己那句，可在弹窗里切换成最亮的几句 */
+    var selWish = myWish();
+    function wishCands() {
+      var out = [], seen = {};
+      for (var i = 0; i < wishes.length; i++) {
+        var w = wishes[i];
+        if (isSample(w) || seen[w.id]) continue;
+        seen[w.id] = 1;
+        if (w.text || hasVoice(w)) out.push(w);
+      }
+      out.sort(function (a, b) { return (Number(b.lk) || 0) - (Number(a.lk) || 0); });
+      return out;
+    }
 
     var shareBox = document.getElementById('modalShare');
     var comboThumbs = null, comboFile = null;
@@ -4252,6 +4296,34 @@ function __auroraInit() {
       var host = tip ? tip.parentNode : shareBox;
       host.insertBefore(bar, tip || host.firstChild);
       comboThumbs = bar.querySelector('#comboThumbs');
+
+      var wishRow = document.createElement('div');
+      wishRow.className = 'comboWishRow';
+      wishRow.innerHTML = '<span class="comboWishLabel">印哪句祝福</span><select id="comboWishSel"></select>';
+      host.insertBefore(wishRow, bar.nextSibling);
+      var sel = wishRow.querySelector('#comboWishSel');
+      function fillSel() {
+        sel.innerHTML = '';
+        var cands = wishCands();
+        if (!cands.length) { sel.disabled = true; sel.innerHTML = '<option>（还没有祝福）</option>'; return; }
+        sel.disabled = false;
+        cands.forEach(function (w) {
+          var o = document.createElement('option');
+          o.value = w.id;
+          var t = String(w.text || '（语音祝福）').slice(0, 24);
+          if (w.from) t += ' —— ' + String(w.from).slice(0, 8);
+          o.textContent = t;
+          sel.appendChild(o);
+        });
+        if (selWish) sel.value = selWish.id;
+      }
+      sel.addEventListener('change', function () {
+        var id = sel.value;
+        for (var i = 0; i < wishes.length; i++) { if (wishes[i].id === id) { selWish = wishes[i]; break; } }
+        shoot(true);
+      });
+      fillSel();
+
       comboFile = document.createElement('input');
       comboFile.type = 'file'; comboFile.id = 'comboFile';
       comboFile.accept = 'image/jpeg,image/png,image/webp'; comboFile.hidden = true;
@@ -4292,7 +4364,17 @@ function __auroraInit() {
       var c = document.createElement('canvas');
       c.width = W; c.height = H;
       var g = c.getContext('2d');
-      g.fillStyle = '#05080f'; g.fillRect(0, 0, W, H);
+      var arReady = arOn && arVideo && arVideo.readyState >= 2 && arVideo.videoWidth;
+      if (arReady) {
+        var sv = arVideo.videoWidth, sh = arVideo.videoHeight;
+        var s0 = Math.max(W / sv, H / sh), dw0 = sv * s0, dh0 = sh * s0;
+        g.drawImage(arVideo, (W - dw0) / 2, (H - dh0) / 2, dw0, dh0);
+        var dim = g.createLinearGradient(0, 0, 0, H);
+        dim.addColorStop(0, 'rgba(4,8,14,.30)'); dim.addColorStop(1, 'rgba(4,8,14,.58)');
+        g.fillStyle = dim; g.fillRect(0, 0, W, H);
+      } else {
+        g.fillStyle = '#05080f'; g.fillRect(0, 0, W, H);
+      }
       var img = new Image();
       img.onload = function () {
         var s2 = Math.max(W / img.width, H / img.height);
@@ -4306,9 +4388,14 @@ function __auroraInit() {
 
         g.fillStyle = 'rgba(255,240,210,.86)';
         g.font = '600 34px "Noto Serif SC","Songti SC",serif';
-        g.fillText('AURORA NOËL · 2026 圣诞', 72, 116);
+        g.fillText(arReady ? 'AURORA NOËL · 实景合影' : 'AURORA NOËL · 2026 圣诞', 72, 116);
 
         var w = myWish();
+        if (selWish) {
+          var hitW = null;
+          for (var wi = 0; wi < wishes.length; wi++) { if (wishes[wi].id === selWish.id) { hitW = wishes[wi]; break; } }
+          if (hitW) w = hitW;
+        }
         var line = (w && w.text) || '愿这棵树把光留到你看见为止';
         var from = (w && w.from) || '';
         g.font = '600 52px "Noto Serif SC","Songti SC",serif';
@@ -4339,6 +4426,7 @@ function __auroraInit() {
         if (box) openModal(box);
         // 首次生成：保存本机，同时留一份到作者后台（私有通道，不在公开页列出）；弹窗里增删照片只刷新预览，不重复上传
         if (!fromCombo) {
+          pushMoment('shots', { label: '合影' });
           saveShot(out, name);
           if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () {});
         }
@@ -4347,7 +4435,9 @@ function __auroraInit() {
       img.onerror = function () { toast('生成失败，再点一次'); };
       img.src = src;
     }
-    btn.addEventListener('click', function () { shoot(false); });
+    var arBtn = document.getElementById('arShot');
+    if (arBtn) arBtn.addEventListener('click', function () { startAr(); });
+    btn.addEventListener('click', function () { fillSel(); shoot(false); });
   })();
 
   document.getElementById('btnWrite').addEventListener('click', function () { openModal(el.modalWrite); });
@@ -4359,6 +4449,24 @@ function __auroraInit() {
   el.inText.addEventListener('input', function () {
     el.charCount.textContent = String(el.inText.value.length);
   });
+
+  /* ---------- 我的树下时刻：本地记录本人留下的祝福 / 照片 / 合影，用于年终时间线 ---------- */
+  var MOMENTS_KEY = 'an_moments_v1';
+  function loadMoments() {
+    try { var m = JSON.parse(localStorage.getItem(MOMENTS_KEY)); if (m && typeof m === 'object') return m; } catch (e) { }
+    return { wishes: [], photos: [], shots: [], visits: [] };
+  }
+  function saveMoments(m) { try { localStorage.setItem(MOMENTS_KEY, JSON.stringify(m)); } catch (e) { } }
+  function pushMoment(type, entry) {
+    var m = loadMoments();
+    m[type] = m[type] || [];
+    entry.ts = Date.now();
+    m[type].unshift(entry);
+    var cap = type === 'wishes' ? 20 : 12;
+    m[type] = m[type].slice(0, cap);
+    saveMoments(m);
+  }
+  window.__anMoments = { load: loadMoments, push: pushMoment };
 
   function addWish(data, silent) {
     var w = {
@@ -4385,6 +4493,7 @@ function __auroraInit() {
     startWallTimer();
     syncWall(true);
     if (!silent) {
+      pushMoment('wishes', { t: w.text || '（语音祝福）', f: w.from || '' });
       toast('祝福已挂上圣诞树');
       chime([784, 988, 1319]);
     }
@@ -4844,17 +4953,21 @@ function __auroraInit() {
   }
 
   // 音效
-  var actx = null, soundOn = false;  // 作者要求：环境音效已停用
+  var actx = null, soundOn = false;
+  function ensureActx() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      actx = new AC();
+    }
+    // 手机浏览器/ArkWeb 会把音频上下文挂起，每次发声前都要唤醒
+    if (actx.state === 'suspended' && actx.resume) actx.resume();
+    return true;
+  }
   function chime(freqs) {
     if (!soundOn) return;
     try {
-      if (!actx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        actx = new AC();
-      }
-      // 手机浏览器/ArkWeb 会把音频上下文挂起，每次发声前都要唤醒
-      if (actx.state === 'suspended' && actx.resume) actx.resume();
+      if (!ensureActx()) return;
       var now = actx.currentTime;
       for (var i = 0; i < freqs.length; i++) {
         var o = actx.createOscillator(), g = actx.createGain();
@@ -4869,6 +4982,54 @@ function __auroraInit() {
       }
     } catch (e) {}
   }
+
+  /* ---------- 氛围音效层：铃音 / 流星风音 / 散叶沙沙（Web Audio 合成，无素材文件） ---------- */
+  var lastWind = 0, lastRustle = 0;
+  function anNoiseBuffer(sec) {
+    var len = Math.max(1, Math.floor(actx.sampleRate * sec));
+    var buf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  // 流星划过：带通噪声上滑，像一阵风掠过
+  function sfxWind() {
+    if (!soundOn) return;
+    var now = Date.now(); if (now - lastWind < 600) return; lastWind = now;
+    try {
+      if (!ensureActx()) return;
+      var t = actx.currentTime;
+      var src = actx.createBufferSource(); src.buffer = anNoiseBuffer(0.4);
+      var bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q = 1.1;
+      bp.frequency.setValueAtTime(1100, t);
+      bp.frequency.exponentialRampToValueAtTime(2600, t + 0.32);
+      var g = actx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+      src.connect(bp); bp.connect(g); g.connect(actx.destination);
+      src.start(t); src.stop(t + 0.42);
+    } catch (e) {}
+  }
+  // 散叶：低通噪声，细碎的沙沙声
+  function sfxRustle() {
+    if (!soundOn) return;
+    var now = Date.now(); if (now - lastRustle < 1000) return; lastRustle = now;
+    try {
+      if (!ensureActx()) return;
+      var t = actx.currentTime;
+      var src = actx.createBufferSource(); src.buffer = anNoiseBuffer(0.5);
+      var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800;
+      var g = actx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.028, t + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.46);
+      src.connect(lp); lp.connect(g); g.connect(actx.destination);
+      src.start(t); src.stop(t + 0.5);
+    } catch (e) {}
+  }
+  function sfxBell() { chime([1318, 1760, 2093]); }
+  window.__anSfx = { bell: sfxBell, wind: sfxWind, rustle: sfxRustle };
 
   // 任意点击都顺手唤醒音频（部分手机第一次播放后会被挂起）
   document.addEventListener('pointerdown', function () {
@@ -7989,6 +8150,7 @@ function __auroraInit() {
         shrink(f, function (d) {
           if (d && PHOTOS.length < PHOTO_MAX) {
             PHOTOS.push(d);
+            pushMoment('photos', { u: d });
             savePhotos(); render();
             total++;
             pmTip('正在上传 ' + total + ' 张…第 ' + total + ' 张');
@@ -8035,6 +8197,27 @@ function __auroraInit() {
       { n: '深青夜', h: 197, s: 76, op: 0.56, ramp: ['#061923','#123c50','#2d6d87','#72acc5','#c5e4ee'] }
     ];
     var st = { i: 0, h: 0, s: 100, b: 100 };
+    /* 双场景皮肤：圣诞雪夜 / 跨年夜蓝，各绑一套枝叶配色 + 一组问候文案 */
+    var SCENES = [
+      { name: '圣诞雪夜', pal: 0, invTitle: '写给你的圣诞夜', invGo: '推门进入圣诞客厅', brandSub: '光 · 落在你身旁', cdTitle: '距离圣诞节' },
+      { name: '跨年夜蓝', pal: 4, invTitle: '写给你的跨年夜', invGo: '推门进入跨年客厅', brandSub: '灯火 · 陪你到零点', cdTitle: '距离跨年零点' }
+    ];
+    var SCENE_KEY = 'an_scene_v1';
+    function setText(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
+    var curScene = -1;
+    function applyScene(i, keepTheme) {
+      var sc = SCENES[i]; if (!sc) return;
+      curScene = i;
+      if (!keepTheme) { st.i = sc.pal; st.h = 0; st.s = 100; st.b = 100; apply(); save(); }
+      setText('invTitle', sc.invTitle); setText('invGo', sc.invGo);
+      setText('brandSub', sc.brandSub); setText('cdTitle', sc.cdTitle);
+      var row = document.getElementById('sceneRow');
+      if (row) {
+        var btns = row.querySelectorAll('.sceneBtn');
+        for (var b = 0; b < btns.length; b++) btns[b].classList.toggle('on', Number(btns[b].getAttribute('data-scene')) === i);
+      }
+      try { localStorage.setItem(SCENE_KEY, String(i)); } catch (e) { }
+    }
     var wrap = document.getElementById('palWrap');
     var rail = document.getElementById('railPalette');
     var grid = document.getElementById('palGrid');
@@ -8154,19 +8337,28 @@ function __auroraInit() {
     rail.addEventListener('click', function () { apply(); wrap.hidden = false; });
     wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.hidden = true; });
 
-    // 节日自动配色：没手动选过颜色时，按日期给一套
+    var sceneRow = document.getElementById('sceneRow');
+    if (sceneRow) {
+      var sceneBtns = sceneRow.querySelectorAll('.sceneBtn');
+      for (var sb = 0; sb < sceneBtns.length; sb++) {
+        sceneBtns[sb].addEventListener('click', function () {
+          applyScene(Number(this.getAttribute('data-scene')));
+        });
+      }
+    }
+
+    // 节日自动场景：没手动选过时，按日期给一套（圣诞 / 跨年）
     (function autoTheme() {
       try {
-        if (localStorage.getItem(KEY)) return;
-        var d = new Date(), mm = d.getMonth() + 1, dd = d.getDate();
-        var pick = -1;
-        if (mm === 12 && dd === 24) pick = 6;                                     // 平安夜：香槟金
-        else if (mm === 12 && dd === 25) pick = 1;                                // 圣诞当天：粉蓝雪夜
-        else if ((mm === 12 && dd === 31) || (mm === 1 && dd === 1)) pick = 4;    // 跨年：极夜紫
-        if (pick >= 0) {
-          st.i = pick; st.h = 0; st.s = 100; st.b = 100;
-          window.__anThemeAuto = PAL[pick].n;
+        var savedScene = localStorage.getItem(SCENE_KEY);
+        if (savedScene !== null && savedScene !== '') {
+          applyScene(Number(savedScene), true);
+          return;
         }
+        var d = new Date(), mm = d.getMonth() + 1, dd = d.getDate();
+        var scene = ((mm === 12 && dd === 31) || (mm === 1 && dd === 1)) ? 1 : 0;
+        applyScene(scene);
+        window.__anThemeAuto = SCENES[scene].name;
       } catch (e) { }
     })();
 
@@ -8174,6 +8366,134 @@ function __auroraInit() {
     if (window.__anThemeAuto && typeof toast === 'function') {
       setTimeout(function () { try { toast('今夜配色：' + window.__anThemeAuto); } catch (e) { } }, 2400);
     }
+  })();
+
+  /* ---------- 我的树下时刻：年终时间线 ---------- */
+  (function initMoments() {
+    var btn = document.getElementById('railMoments');
+    if (!btn) return;
+    var box = document.getElementById('modalMoments');
+    var stat = document.getElementById('momStat');
+    var review = document.getElementById('momReview');
+    var img = document.getElementById('momentsImg');
+    var dl = document.getElementById('momentsDown');
+    var make = document.getElementById('momentsMake');
+    if (!box || !make) return;
+
+    function daysCount(m) {
+      var set = {};
+      ['wishes', 'photos', 'shots'].forEach(function (k) {
+        (m[k] || []).forEach(function (it) {
+          var d = new Date(Number(it.ts) || Date.now()).toISOString().slice(0, 10);
+          set[d] = 1;
+        });
+      });
+      return Object.keys(set).length;
+    }
+    function loadImg(u) {
+      return new Promise(function (res) {
+        var im = new Image();
+        im.onload = function () { res(im); };
+        im.onerror = function () { res(null); };
+        im.src = u;
+      });
+    }
+    function wrap(g, text, maxW) {
+      var lines = [], line = '';
+      for (var i = 0; i < text.length; i++) {
+        var ch = text.charAt(i), test = line + ch;
+        if (g.measureText(test).width > maxW && line) { lines.push(line); line = ch; } else line = test;
+      }
+      if (line) lines.push(line);
+      return lines.slice(0, 3);
+    }
+
+    function render() {
+      var m = loadMoments();
+      var nw = (m.wishes || []).length, np = (m.photos || []).length, ns = (m.shots || []).length, nd = daysCount(m);
+      stat.textContent = '这一年 · ' + nd + ' 天在树下 · ' + nw + ' 句祝福 · ' + np + ' 张照片 · ' + ns + ' 次合影';
+      review.innerHTML = '';
+      if (!nw && !np && !ns) {
+        review.innerHTML = '<p class="momEmpty">还没有留下痕迹 · 去写一句祝福、挂一张照片吧。</p>';
+        return;
+      }
+      (m.wishes || []).slice(0, 4).forEach(function (w) {
+        var p = document.createElement('p');
+        p.className = 'momWish';
+        p.textContent = '“' + String(w.t || '').slice(0, 30) + '”' + (w.f ? ' —— ' + String(w.f).slice(0, 10) : '');
+        review.appendChild(p);
+      });
+      if (np) {
+        var grid = document.createElement('div');
+        grid.className = 'momGrid';
+        (m.photos || []).slice(0, 4).forEach(function (ph) {
+          var im = document.createElement('img');
+          im.src = ph.u; im.alt = '';
+          grid.appendChild(im);
+        });
+        review.appendChild(grid);
+      }
+    }
+
+    async function makeCard() {
+      var m = loadMoments();
+      var nw = (m.wishes || []).length, np = (m.photos || []).length, ns = (m.shots || []).length, nd = daysCount(m);
+      var photos = await Promise.all((m.photos || []).slice(0, 4).map(function (p) { return loadImg(p.u); }));
+      photos = photos.filter(Boolean);
+
+      var W = 1080, H = 1920;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d');
+      var bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#071322'); bg.addColorStop(0.55, '#0a1a2c'); bg.addColorStop(1, '#04090f');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(255,240,210,.9)';
+      g.font = '600 46px "Noto Serif SC","Songti SC",serif';
+      g.fillText('我的树下时刻', W / 2, 180);
+      g.fillStyle = 'rgba(200,220,245,.6)';
+      g.font = '400 26px "Noto Serif SC",serif';
+      g.fillText('2026 · 极光圣诞树', W / 2, 232);
+      g.fillStyle = 'rgba(255,246,226,.9)';
+      g.font = '600 32px "Noto Serif SC",serif';
+      g.fillText(nd + ' 天 · ' + nw + ' 句祝福 · ' + np + ' 张照片 · ' + ns + ' 次合影', W / 2, 330);
+
+      g.textAlign = 'left';
+      var y = 430;
+      (m.wishes || []).slice(0, 3).forEach(function (w) {
+        g.fillStyle = 'rgba(255,246,226,.95)';
+        g.font = '600 38px "Noto Serif SC",serif';
+        var lines = wrap(g, '“' + String(w.t || '').slice(0, 40) + '”', W - 160);
+        lines.forEach(function (ln, i) { g.fillText(ln, 80, y + i * 56); });
+        y += lines.length * 56 + 22;
+        if (w.f) { g.fillStyle = 'rgba(220,232,250,.7)'; g.font = '400 28px "Noto Serif SC",serif'; g.fillText('—— ' + String(w.f).slice(0, 12), 84, y); y += 44; }
+      });
+
+      if (photos.length) {
+        var gs = 330, gap = 24, x0 = 85, y0 = 1060;
+        photos.forEach(function (im, i) {
+          var col = i % 2, row = Math.floor(i / 2);
+          g.drawImage(im, x0 + col * (gs + gap), y0 + row * (gs + gap), gs, gs);
+        });
+      }
+
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(190,208,232,.55)';
+      g.font = '400 26px "Helvetica Neue",Arial,sans-serif';
+      g.fillText('noel-47-82-88-159.sslip.io', W / 2, H - 70);
+
+      var out = c.toDataURL('image/jpeg', 0.92);
+      img.src = out; img.hidden = false;
+      var name = '极光圣诞树-我的树下时刻-' + new Date().toISOString().slice(0, 10) + '.jpg';
+      dl.href = out; dl.hidden = false; dl.setAttribute('download', name);
+      saveShot(out, name);
+      if (typeof sendPrivShot === 'function') sendPrivShot(out, name, function () {});
+      toast('时间线竖图做好了，长按图片保存即可');
+    }
+
+    btn.addEventListener('click', function () { render(); openModal(box); });
+    make.addEventListener('click', function () { makeCard(); });
   })();
 
   /* ---------- 雪橇来信：擦开雪读一封信（融合自「雪夜来信」） ---------- */
@@ -8400,6 +8720,69 @@ function __auroraInit() {
     document.getElementById('leSave').addEventListener('click', commitEdit);
     document.getElementById('leRand').addEventListener('click', toRandom);
     document.getElementById('leCancel').addEventListener('click', closeEdit);
+
+    /* ---------- 时间胶囊：封存一封信，明年同一日开启 ---------- */
+    var CID_KEY = 'an_cid';
+    function getCid() {
+      var c = '';
+      try { c = localStorage.getItem(CID_KEY) || ''; } catch (e) { }
+      if (!c) { c = 'cid-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(CID_KEY, c); } catch (e) { } }
+      return c;
+    }
+    var cid = getCid();
+    var capBox = document.createElement('div');
+    capBox.className = 'capBox';
+    capBox.innerHTML =
+      '<div class="capHead"><button type="button" class="capToggle" id="capToggle">⏳ 封一封信到明年</button></div>' +
+      '<div class="capForm" id="capForm" hidden>' +
+      '<div class="capRow"><input id="capTo" maxlength="16" placeholder="写给谁（如：明年的自己）"></div>' +
+      '<div class="capRow"><textarea id="capBody" maxlength="400" rows="4" placeholder="想说的话，封存到明年今日再打开…"></textarea></div>' +
+      '<div class="capRow"><input id="capFrom" maxlength="16" placeholder="署名（可选）"></div>' +
+      '<div class="capBtns"><button type="button" class="primary" id="capSave">封好</button><button type="button" id="capCancel">先不封</button></div>' +
+      '</div>' +
+      '<div class="capList" id="capList"></div>';
+    wrap.appendChild(capBox);
+
+    function fmtDate(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+    function loadCaps() {
+      fetch('/api/capsule?cid=' + encodeURIComponent(cid), { cache: 'no-store' })
+        .then(function (r) { return r.json(); }).then(function (o) {
+          var list = (o && o.capsules) || [];
+          var box = document.getElementById('capList');
+          box.innerHTML = '';
+          if (!list.length) { box.innerHTML = '<p class="capEmpty">还没有封存的信。</p>'; return; }
+          list.forEach(function (c) {
+            var d = document.createElement('div');
+            d.className = 'capItem' + (c.open ? ' open' : '');
+            if (c.open) {
+              d.innerHTML = '<p class="capTo">写给 ' + esc(c.to || '你') + '</p><p class="capBody">' + esc(c.body || '') + '</p><p class="capFrom">—— ' + esc(c.from || '未知') + '</p>';
+            } else {
+              d.innerHTML = '<p class="capLocked">🔒 已封存 · 明年 ' + fmtDate(c.openAt) + ' 开启</p>';
+            }
+            box.appendChild(d);
+          });
+        }).catch(function () { });
+    }
+    document.getElementById('capToggle').addEventListener('click', function () {
+      var f = document.getElementById('capForm');
+      f.hidden = !f.hidden;
+    });
+    document.getElementById('capCancel').addEventListener('click', function () { document.getElementById('capForm').hidden = true; });
+    document.getElementById('capSave').addEventListener('click', function () {
+      var to = document.getElementById('capTo').value.trim();
+      var body = document.getElementById('capBody').value.trim();
+      var from = document.getElementById('capFrom').value.trim();
+      if (!body) { toast('写一句想封存的话'); try { document.getElementById('capBody').focus(); } catch (e) { } return; }
+      fetch('/api/capsule', {
+        method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cid: cid, to: to, body: body, from: from })
+      }).then(function (r) { return r.json(); }).then(function (o) {
+        if (o && o.ok) { toast('已封存，明年今日开启'); document.getElementById('capForm').hidden = true; loadCaps(); }
+        else toast('封存失败，再试一次');
+      }).catch(function () { toast('网络不好，再试一次'); });
+    });
+    loadCaps();
+
     wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !wrap.hidden) close(); });
   })();
