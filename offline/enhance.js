@@ -356,8 +356,9 @@
   /* ==================== 10. 零点烟花 ==================== */
   function christmasNow() {
     var n = new Date(), y = n.getFullYear();
-    var start = new Date(y, 11, 24, 23, 0, 0), end = new Date(y, 11, 25, 23, 59, 59);
-    return n >= start && n <= end;
+    var x1 = new Date(y, 11, 24, 23, 0, 0), x1e = new Date(y, 11, 25, 23, 59, 59);
+    var x2 = new Date(y, 11, 31, 23, 0, 0), x2e = new Date(y, 11, 31, 23, 59, 59);
+    return (n >= x1 && n <= x1e) || (n >= x2 && n <= x2e);
   }
 
   function fireworks(force) {

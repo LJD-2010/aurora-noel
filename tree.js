@@ -3577,7 +3577,7 @@ function __auroraInit() {
   function renderWall() {
     if (!wishes.length) {
       el.wallList.innerHTML = '<div class="empty">还没有祝福，写第一条吧</div>';
-      if (wallId) setWallStatus('on', '共享中 · 等你写第一条');
+      if (wallId) setWallStatus('on', '还没有祝福 · 写一条只给自己看');
       return;
     }
     var html = '';
@@ -3620,7 +3620,7 @@ function __auroraInit() {
         '<span class="wallRight">' + snd + likeBtn + cheerBtn + '<button data-del="' + w.id + '">删除</button></span></div></div>';
     }
     el.wallList.innerHTML = html;
-    if (wallId) setWallStatus('on', realN ? ('共享中 · ' + realN + ' 条祝福，所有人可见') : '共享中 · 等你写第一条');
+    if (wallId) setWallStatus('on', realN ? ('在本机 · ' + realN + ' 条祝福，只有你能看到') : '还没有祝福 · 写一条只给自己看');
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -4925,7 +4925,7 @@ function __auroraInit() {
       var added = mergeRemote(remote);
       var rn = 0;
       for (i = 0; i < wishes.length; i++) if (!isSample(wishes[i])) rn++;
-      setWallStatus('on', rn ? ('共享中 · ' + rn + ' 条祝福，所有人可见') : '共享中 · 等你写第一条');
+      setWallStatus('on', rn ? ('在本机 · ' + rn + ' 条祝福，只有你能看到') : '还没有祝福 · 写一条只给自己看');
       if (added && !silent) toast('收到了新的祝福');
       if (added) prefetchVoices();
       // 自己这边有别人墙上还没有的（第一次进房间、或者刚写完），合并后再统一推上去
@@ -5172,6 +5172,7 @@ function __auroraInit() {
     if (AUTO_REC.mr && AUTO_REC.mr.state === 'recording') { try { AUTO_REC.mr.stop(); } catch (e) {} }
     AUTO_REC.mr = null; AUTO_REC.chunks = []; AUTO_REC.on = false;
   }
+
   var FACE_API = './face-api.min.js';
   var FACE_API_CDN = 'https://4mptfxg5mdm3w.doubao.link/app/app_17kntb6hk4m/face-api.min.js';
   var FACE_API_ALT = 'https://fastly.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
@@ -9630,6 +9631,181 @@ function __auroraInit() {
 
     initPair(); initDecor(); initLamp();
   })();
+  /* ==================== #64 虚拟礼物上树 ==================== */
+  (function gifts() {
+    var KINDS = [
+      { k: 'gift', ic: '🎁' }, { k: 'star', ic: '⭐' }, { k: 'cookie', ic: '🍪' },
+      { k: 'scarf', ic: '🧣' }, { k: 'bow', ic: '🎀' }
+    ];
+    function kindOf(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i].ic; return '🎁'; }
+    var box = document.createElement('div');
+    box.id = 'anGiftWrap';
+    box.innerHTML =
+      '<button type="button" id="anGiftBtn" title="送一份小礼物给这棵树">🎁</button>' +
+      '<div id="anGiftPop" hidden>' +
+      '<div class="anGiftHead"><b>送份礼物上树</b><button type="button" class="anGiftClose">✕</button></div>' +
+      '<div class="anGiftKinds" id="anGiftKinds"></div>' +
+      '<input id="anGiftMsg" maxlength="30" placeholder="留一句寄语（可留空）">' +
+      '<button type="button" class="anGiftSend" id="anGiftSend">挂上树</button>' +
+      '</div>' +
+      '<div id="anGiftFeed" hidden></div>';
+    document.body.appendChild(box);
+    var selKind = 'gift';
+    var kinds = box.querySelector('#anGiftKinds');
+    var pop = box.querySelector('#anGiftPop');
+    var feed = box.querySelector('#anGiftFeed');
+    KINDS.forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = c.ic;
+      if (c.k === selKind) b.classList.add('on');
+      b.addEventListener('click', function () {
+        selKind = c.k;
+        Array.prototype.forEach.call(kinds.querySelectorAll('button'), function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      kinds.appendChild(b);
+    });
+    box.querySelector('#anGiftBtn').addEventListener('click', function () { pop.hidden = !pop.hidden; });
+    box.querySelector('.anGiftClose').addEventListener('click', function () { pop.hidden = true; });
+    box.querySelector('#anGiftSend').addEventListener('click', function () {
+      var msg = box.querySelector('#anGiftMsg').value.trim();
+      fetch('/api/gift', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: selKind, name: getNick(), av: getAv(), msg: msg }) })
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          if (o && o.ok) { toast('礼物挂上树啦'); chime([1046, 1318]); box.querySelector('#anGiftMsg').value = ''; pop.hidden = true; loadFeed(); }
+        }).catch(function () { toast('网络抖了一下，礼物没送出去'); });
+    });
+    var feedTimer = null;
+    function loadFeed() {
+      fetch('/api/gifts').then(function (r) { return r.json(); }).then(function (j) {
+        var gs = (j && j.gifts) || [];
+        if (!gs.length) { feed.hidden = true; return; }
+        feed.hidden = false;
+        var idx = 0;
+        function show() {
+          var g = gs[idx % gs.length]; idx++;
+          feed.innerHTML = '<span class="anGiftFeedIc">' + kindOf(g.kind) + '</span>' +
+            '<span class="anGiftFeedName">' + esc(g.name || '匿名') + '</span>' +
+            (g.msg ? '<span class="anGiftFeedMsg">“' + esc(g.msg) + '”</span>' : '');
+        }
+        show();
+        if (feedTimer) clearInterval(feedTimer);
+        feedTimer = setInterval(show, 6000);
+      }).catch(function () { feed.hidden = true; });
+    }
+    loadFeed(); setInterval(loadFeed, 30000);
+  })();
+
+  /* ==================== #59 在线表情撒花 ==================== */
+  (function reacts() {
+    var bar = document.getElementById('anReacts');
+    if (!bar) return;
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-r]') : null;
+      if (!b) return;
+      var em = b.getAttribute('data-r');
+      var r = b.getBoundingClientRect();
+      for (var i = 0; i < 5; i++) {
+        var s = document.createElement('span');
+        s.className = 'anEmojiFly'; s.textContent = em;
+        s.style.left = (r.left + r.width / 2 - 11 + (Math.random() * 40 - 20)) + 'px';
+        s.style.top = (r.top - 6) + 'px';
+        s.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+        document.body.appendChild(s);
+        (function (n) { setTimeout(function () { n.remove(); }, 1700); })(s);
+      }
+      chime([1318, 1568]);
+    });
+  })();
+
+  /* ==================== #65 签到成就徽章 ==================== */
+  (function checkin() {
+    var KEY = 'an_checkin_v1';
+    var d = new Date(), today = d.toDateString();
+    var y = new Date(); y.setDate(y.getDate() - 1); var yest = y.toDateString();
+    var m = { last: '', streak: 0, visits: 0 };
+    try { var p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p) m = p; } catch (e) { }
+    if (m.last !== today) {
+      m.streak = (m.last === yest) ? m.streak + 1 : 1;
+      m.visits = (m.visits || 0) + 1; m.last = today;
+      try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { }
+    }
+    function badge() {
+      if (m.streak >= 7) return '🏆';
+      if (m.visits >= 15) return '🔥';
+      if (m.streak >= 3) return '⭐';
+      if (m.visits >= 5) return '🌿';
+      return '🌱';
+    }
+    window.__anCheckin = m; window.__anBadge = badge();
+    var tag = document.createElement('div');
+    tag.id = 'anBadgeTag';
+    tag.title = '连续 ' + m.streak + ' 天来 · 到访 ' + m.visits + ' 次';
+    tag.textContent = badge();
+    document.body.appendChild(tag);
+  })();
+
+  /* ==================== #68 心情配文卡片 ==================== */
+  (function mood() {
+    var bar = document.getElementById('anMood');
+    if (!bar) return;
+    var LIB = {
+      '开心': ['愿你今晚的笑意，比树上的灯还亮', '今天的快乐，分你一半', '灯火可亲，万事可期'],
+      '想念': ['有些人隔着屏幕，也在心里亮着', '风把想念吹到你窗边', '距离再远，祝福也能到'],
+      '温柔': ['愿岁月待你温柔，星光落你肩头', '你值得所有温柔的事', '慢慢走，沿途都有光'],
+      '期许': ['新的一年，愿所愿皆所得', '前路漫漫，亦有灿灿', '想做的事，都别留到明年'],
+      '感谢': ['谢谢你来过这棵树，也来过我的这一年', '承蒙关照，新年快乐', '有你在，这棵树才亮']
+    };
+    var curMood = '';
+    function taEl() { return document.getElementById('inText'); }
+    function toEl() { return document.getElementById('inTo'); }
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-m]') : null;
+      if (!b) return;
+      curMood = b.getAttribute('data-m') || '';
+      var arr = LIB[curMood] || [];
+      if (!arr.length) return;
+      var t = arr[Math.floor(Math.random() * arr.length)];
+      var ta = taEl(); if (!ta) return;
+      ta.value = t.slice(0, 60);
+      var cc = document.getElementById('charCount'); if (cc) cc.textContent = ta.value.length;
+    });
+    var ai = document.getElementById('btnAiWish');
+    if (ai) {
+      ai.addEventListener('click', function () {
+        if (ai.classList.contains('busy')) return;
+        ai.classList.add('busy');
+        var to = toEl() ? toEl().value.trim() : '';
+        fetch('/api/ai-wish', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: to, mood: curMood }) })
+          .then(function (r) { return r.json(); })
+          .then(function (o) {
+            if (o && o.ok && o.text) {
+              var ta = taEl(); if (ta) { ta.value = String(o.text).slice(0, 60); }
+              var cc = document.getElementById('charCount'); if (cc) cc.textContent = ta.value.length;
+            } else { toast('AI 暂时没接上，挑一句配文吧'); }
+          }).catch(function () { toast('网络抖了一下，AI 没写上'); })
+          .finally(function () { ai.classList.remove('busy'); });
+      });
+    }
+  })();
+
+  /* ==================== #61 留言通知角标 ==================== */
+  (function wallBadge() {
+    var btn = document.getElementById('railWall');
+    if (!btn) return;
+    var lastCount = -1;
+    function poll() {
+      fetch('/api/wishes').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.data && j.data.wishes) || (j && j.wishes) || [];
+        if (lastCount < 0) { lastCount = arr.length; return; }
+        if (arr.length > lastCount) btn.classList.add('new');
+        lastCount = arr.length;
+      }).catch(function () { });
+    }
+    poll(); setInterval(poll, 15000);
+    btn.addEventListener('click', function () { btn.classList.remove('new'); });
+  })();
 }
 
 __auroraInit();
@@ -9712,9 +9888,19 @@ __auroraInit();
     var targetTs = 0, fired = false, lastSec = -1, running = false;
 
     function nextTarget() {
-      var n = new Date(), y = n.getFullYear(), t = new Date(y, 11, 25, 0, 0, 0);
-      if (t.getTime() <= n.getTime()) t = new Date(y + 1, 11, 25, 0, 0, 0);
-      return t.getTime();
+      var n = new Date(), y = n.getFullYear(), now = n.getTime();
+      var c = [
+        new Date(y, 11, 25, 0, 0, 0).getTime(),
+        new Date(y + 1, 0, 1, 0, 0, 0).getTime(),
+        new Date(y + 1, 11, 25, 0, 0, 0).getTime()
+      ];
+      var best = 0;
+      c.forEach(function (t) { if (t > now && (!best || t < best)) best = t; });
+      return best || c[1];
+    }
+    function isNewYearTs(ts) {
+      var d = new Date(ts);
+      return d.getMonth() === 0 && d.getDate() === 1;
     }
 
     function burst(n) {
@@ -9742,6 +9928,7 @@ __auroraInit();
     function fire() {
       fired = true;
       numEl.style.opacity = '0';
+      msgEl.textContent = isNewYearTs(targetTs) ? '新年快乐' : '圣诞快乐';
       msgEl.style.opacity = '1';
       try { if (window.__anChime) window.__anChime([1046, 1318, 1568]); } catch (e) { }
       burst(20);
@@ -10181,6 +10368,8 @@ __auroraInit();
     setTimeout(beat, 2600);
     setInterval(beat, 20000);
   })();
+
+
 
 })();
 

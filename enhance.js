@@ -227,7 +227,7 @@
     mb.textContent = '挡位：' + modeInfo().n;
     mb.title = '手势识别：流畅省电 / 标准更准 / 精准裁切放大（精准档首次要下约 7.8MB 关键点模型）';
     mb.onclick = function () {
-      var tags = ['fast', 'std', 'pro'], i = tags.indexOf(G.mode);
+      var tags = window.__OFFLINE__ ? ['std', 'pro'] : ['fast', 'std', 'pro'], i = tags.indexOf(G.mode);
       G.mode = tags[(i + 1) % tags.length];
       try { localStorage.setItem(MODE_KEY, G.mode); } catch (e) { }
       mb.textContent = '挡位：' + modeInfo().n;
@@ -356,8 +356,9 @@
   /* ==================== 10. 零点烟花 ==================== */
   function christmasNow() {
     var n = new Date(), y = n.getFullYear();
-    var start = new Date(y, 11, 24, 23, 0, 0), end = new Date(y, 11, 25, 23, 59, 59);
-    return n >= start && n <= end;
+    var x1 = new Date(y, 11, 24, 23, 0, 0), x1e = new Date(y, 11, 25, 23, 59, 59);
+    var x2 = new Date(y, 11, 31, 23, 0, 0), x2e = new Date(y, 11, 31, 23, 59, 59);
+    return (n >= x1 && n <= x1e) || (n >= x2 && n <= x2e);
   }
 
   function fireworks(force) {
@@ -806,7 +807,7 @@
     var qr = new Image();
     qr.onload = function () { drawQr(qr); };
     qr.onerror = function () { drawQr(null); };
-    qr.src = '/qr.png';
+    qr.src = './qr.png';
 
     function drawQr(img) {
       var top = H - 420;
@@ -821,7 +822,7 @@
       g.fillText('扫一下，树上就亮一颗', W / 2, top + 350);
       g.fillStyle = 'rgba(255,224,163,.85)';
       g.font = '26px ' + F;
-      g.fillText(IS_PV ? 'pv-47-82-88-159.sslip.io' : 'noel.47.82.88.159.nip.io', W / 2, top + 396);
+      g.fillText(window.AN_DOMAIN || (IS_PV ? 'pv-47-82-88-159.sslip.io' : 'noel.47.82.88.159.nip.io'), W / 2, top + 396);
       try {
         var a = doc.createElement('a');
         a.download = '极光圣诞树-我的小结.jpg';
@@ -884,7 +885,9 @@
   (function loadMode() {
     var m = 'fast';
     try { m = localStorage.getItem(MODE_KEY) || 'fast'; } catch (e) { }
-    G.mode = (m === 'std' || m === 'pro') ? m : 'fast';
+    // 离线版没打包「流畅」档要用的 gesture_recognizer + hand/wasm，默认走标准档，别让它去请求不存在的文件
+    var fallback = window.__OFFLINE__ ? 'std' : 'fast';
+    G.mode = (m === 'std' || m === 'pro') ? m : fallback;
   })();
 
   // 关键点平滑：轻量 EMA，去掉抖动但保留响应
@@ -1463,7 +1466,7 @@
   function loadFast(modelBuf) {
     return import('./hand/vision_bundle.js').then(function (mod) {
       var Vision = mod.FilesetResolver, GR = mod.GestureRecognizer;
-      return Vision.forVisionTasks('/hand/wasm').then(function (fs) {
+      return Vision.forVisionTasks('hand/wasm').then(function (fs) {
         function mk(dev) {
           return GR.createFromOptions(fs, {
             baseOptions: { modelAssetBuffer: new Uint8Array(modelBuf), delegate: dev },
@@ -1479,10 +1482,10 @@
   }
 
   function loadLandmarker(onp) {
-    return fetchProgress('/hand/hand_landmarker.task', onp).then(function (buf) {
+    return fetchProgress('hand/hand_landmarker.task', onp).then(function (buf) {
       return import('./vendor/mp/vision_bundle.mjs?pv=3').then(function (mod) {
         var Vision = mod.FilesetResolver, HL = mod.HandLandmarker;
-        return Vision.forVisionTasks('/vendor/mp').then(function (fs) {
+        return Vision.forVisionTasks('vendor/mp').then(function (fs) {
           function mk(dev) {
             return HL.createFromOptions(fs, {
               baseOptions: { modelAssetBuffer: new Uint8Array(buf), delegate: dev },
@@ -1509,15 +1512,18 @@
   }
   function initVision(say) {
     var order = G.mode === 'pro' ? ['pro', 'std', 'fast'] : (G.mode === 'std' ? ['std', 'fast'] : ['fast']);
+    // 离线版没有 fast 档的模型文件，直接不排这一档，避免 404 兜底
+    if (window.__OFFLINE__) order = order.filter(function (k) { return k !== 'fast'; });
+    if (!order.length) order = ['std'];
     var i = 0, fails = [];
     function one(k) {
       if (k === 'fast') {
         say('素材', 0);
         var nm = simdOK() ? 'vision_wasm_internal' : 'vision_wasm_nosimd_internal';
-        return fetchProgress('/hand/wasm/' + nm + '.wasm', function (p) { say('素材', p * 0.4); })
+        return fetchProgress('hand/wasm/' + nm + '.wasm', function (p) { say('素材', p * 0.4); })
           .catch(function () { })
           .then(function () {
-            return fetchProgress('/hand/gesture_recognizer.task', function (p) { say('模型', 0.4 + p * 0.6); });
+            return fetchProgress('hand/gesture_recognizer.task', function (p) { say('模型', 0.4 + p * 0.6); });
           })
           .then(function (buf) { say('初始化', 1); return loadFast(buf); });
       }

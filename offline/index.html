@@ -415,7 +415,7 @@ window.__OFFLINE__ = true;
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=BA9B2B45">
+<link rel="preload" as="script" href="tree.js?v=041B17B2">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -782,6 +782,31 @@ window.__OFFLINE__ = true;
   .avPick button{width:34px;height:34px;border-radius:10px;font-size:17px;line-height:1;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;transition:border-color .15s,background .15s;}
   .avPick button.on{border-color:rgba(255,208,138,.8);background:rgba(255,208,138,.16);}
+  #anGiftWrap{position:fixed;right:14px;bottom:120px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  #anGiftBtn{width:46px;height:46px;border-radius:50%;font-size:22px;border:1px solid rgba(255,208,138,.4);background:rgba(30,30,46,.85);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);}
+  #anGiftPop{background:rgba(24,24,38,.95);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;width:230px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .anGiftHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#f6f0e6;font-size:13px;}
+  .anGiftClose{background:none;border:none;color:#cdd8ea;font-size:15px;cursor:pointer;}
+  .anGiftKinds{display:flex;gap:8px;margin-bottom:10px;}
+  .anGiftKinds button{width:38px;height:38px;border-radius:10px;font-size:19px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;}
+  .anGiftKinds button.on{border-color:rgba(255,208,138,.8);background:rgba(255,208,138,.16);}
+  #anGiftMsg{width:100%;box-sizing:border-box;margin-bottom:10px;}
+  .anGiftSend{width:100%;padding:10px;border:none;border-radius:12px;background:linear-gradient(135deg,#e8b45f,#c98a3a);color:#241a08;font-weight:600;cursor:pointer;}
+  #anGiftFeed{max-width:220px;background:rgba(24,24,38,.85);border:1px solid rgba(255,208,138,.25);border-radius:14px;padding:10px 12px;font-size:12px;color:#f6f0e6;display:flex;flex-direction:column;gap:2px;}
+  .anGiftFeedIc{font-size:18px;}
+  .anGiftFeedName{color:#ffdca6;}
+  .anGiftFeedMsg{color:rgba(246,240,230,.75);}
+  .anReacts{display:flex;gap:8px;margin:0 0 10px;}
+  .anReacts button{width:36px;height:36px;border-radius:10px;font-size:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;}
+  .anEmojiFly{position:fixed;z-index:80;pointer-events:none;font-size:22px;animation:anFlyUp 1.6s ease-out forwards;}
+  @keyframes anFlyUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-160px) translateX(var(--dx,0)) scale(1.2);}}
+  #anBadgeTag{position:fixed;right:14px;bottom:172px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;background:rgba(30,30,46,.85);border:1px solid rgba(255,208,138,.35);}
+  .anMood{display:flex;flex-wrap:wrap;gap:8px;}
+  .anMood button{padding:8px 12px;border-radius:12px;font-size:12.5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);color:#f0e9db;cursor:pointer;}
+  .railBtn.new{position:relative;}
+  .railBtn.new::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;border:1.5px solid #1c2438;}
+  .anAiBtn{margin-top:8px;padding:9px 14px;border-radius:12px;font-size:12.5px;background:rgba(120,170,255,.12);border:1px solid rgba(120,170,255,.35);color:#cfe0ff;cursor:pointer;}
+  .anAiBtn.busy{opacity:.5;pointer-events:none;}
   .sheetFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;}
   .counter{font-size:11px;letter-spacing:.14em;color:rgba(200,225,250,.45);}
   .counter b{color:var(--gold);font-weight:600;}
@@ -1040,7 +1065,7 @@ window.__OFFLINE__ = true;
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script src="config.js"></script>
-  <link rel="stylesheet" href="enhance.css?v=8727d03b">
+  <link rel="stylesheet" href="enhance.css?v=F644F40C">
 <link rel="stylesheet" href="extra.css?v=39990d65">
   <link rel="preload" as="image" href="poster.webp" type="image/webp" fetchpriority="high">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1481,6 +1506,17 @@ window.__OFFLINE__ = true;
     <label class="field"><span>收祝福的人（可留空）</span><input id="inTo" maxlength="12" placeholder="比如：娘子"></label>
     <label class="field"><span>祝福语</span><textarea id="inText" maxlength="60" rows="3" placeholder="愿今夜的星光，落在你身旁……"></textarea></label>
     <div class="field">
+      <span>挑一句心情配文</span>
+      <div class="anMood" id="anMood">
+        <button type="button" data-m="开心">😄 开心</button>
+        <button type="button" data-m="想念">🥺 想念</button>
+        <button type="button" data-m="温柔">🌙 温柔</button>
+        <button type="button" data-m="期许">✨ 期许</button>
+        <button type="button" data-m="感谢">🙏 感谢</button>
+      </div>
+      <button type="button" id="btnAiWish" class="anAiBtn">✨ AI 帮我写一句</button>
+    </div>
+    <div class="field">
       <span>语音祝福（可选，最长 15 秒）</span>
       <div class="recBox" id="recBox">
         <button type="button" class="recBtn" id="btnRec"><b class="recDot">●</b><span id="recLabel">录一段语音</span></button>
@@ -1510,6 +1546,13 @@ window.__OFFLINE__ = true;
     <div class="sheetHead">
       <h3>祝福墙</h3>
       <button class="close" data-close>✕</button>
+    </div>
+    <div class="anReacts" id="anReacts">
+      <button type="button" data-r="❤️">❤️</button>
+      <button type="button" data-r="🎉">🎉</button>
+      <button type="button" data-r="✨">✨</button>
+      <button type="button" data-r="🎄">🎄</button>
+      <button type="button" data-r="🌟">🌟</button>
     </div>
     <div class="wallList" id="wallList"></div>
     <div class="sheetFoot">
@@ -1722,7 +1765,7 @@ window.__OFFLINE__ = true;
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=BA9B2B45"></script>
+<script src="tree.js?v=A015E899"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>
@@ -2164,7 +2207,7 @@ window.__OFFLINE__ = true;
   window.__setCine = setCine;
 })();
 </script>
-  <script src="enhance.js?v=ec35e3c1"></script>
+  <script src="enhance.js?v=3AFB21CC"></script>
 <script src="extra.js?v=40df9bf2"></script>
 <script>
 /* 离线版：不注册 Service Worker（本地没有 sw.js，也没必要） */
