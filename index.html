@@ -415,7 +415,7 @@ window.__OFFLINE__ = true;
 <link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
 <!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
 <link rel="preload" as="script" href="three.min.js">
-<link rel="preload" as="script" href="tree.js?v=041B17B2">
+<link rel="preload" as="script" href="tree.js?v=06291400">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -806,6 +806,32 @@ window.__OFFLINE__ = true;
   .railBtn.new{position:relative;}
   .railBtn.new::after{content:'';position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;border:1.5px solid #1c2438;}
   .anAiBtn{margin-top:8px;padding:9px 14px;border-radius:12px;font-size:12.5px;background:rgba(120,170,255,.12);border:1px solid rgba(120,170,255,.35);color:#cfe0ff;cursor:pointer;}
+  #anFwBtn{position:fixed;left:14px;bottom:120px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:20px;background:rgba(30,30,46,.85);border:1px solid rgba(255,208,138,.35);cursor:pointer;}
+  #anDanmu{position:fixed;left:0;right:0;top:16%;z-index:55;pointer-events:none;overflow:hidden;}
+  .anDanmuItem{position:absolute;right:0;white-space:nowrap;font-size:13.5px;color:#f3e9d2;background:rgba(20,26,42,.55);padding:5px 12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);animation:anDanmuFly 9s linear forwards;}
+  @keyframes anDanmuFly{from{transform:translateX(0);}to{transform:translateX(-110vw);}}
+  #anDanmuToggle{position:fixed;left:14px;bottom:172px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  #anKwTag{position:fixed;left:14px;top:14px;z-index:60;padding:6px 12px;border-radius:14px;font-size:12.5px;color:#ffe9bf;background:rgba(30,30,46,.8);border:1px solid rgba(255,208,138,.3);}
+  #anSocks{position:fixed;left:14px;bottom:72px;z-index:60;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;background:rgba(30,30,46,.8);border:1px solid rgba(255,255,255,.13);}
+  .anSockName{font-size:12.5px;color:#f0e9db;}
+  #anGatherBtn{position:fixed;left:14px;bottom:224px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}
+  .gatherSec{margin:12px 0;}
+  .gatherSec h4{margin:0 0 8px;font-size:14px;color:#ffe9bf;}
+  .chainList,.waveList{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;max-height:150px;overflow:auto;}
+  .chainItem,.waveItem{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05);font-size:12.5px;color:#f0e9db;}
+  .chainItem .av,.waveItem .av{font-size:15px;}
+  .gatherSec textarea{width:100%;resize:vertical;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);border-radius:12px;color:#f0e9db;padding:10px;font-size:13px;}
+  #anPlate{position:fixed;left:14px;top:52px;z-index:60;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:rgba(30,30,46,.85);border:1px solid rgba(255,208,138,.3);}
+  #anPlate .plateAv{position:relative;font-size:22px;}
+  #anPlate .plateAv::before{content:'🎄';position:absolute;top:-12px;left:-6px;font-size:13px;}
+  #anPlate .plateName{font-size:13px;color:#f0e9db;}
+  .cardStage{min-height:180px;margin:10px 0;}
+  .storyCard{padding:18px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);}
+  .storyCard h4{margin:0 0 10px;font-size:16px;color:#ffe9bf;}
+  .storyCard p{margin:0;font-size:13.5px;line-height:1.8;color:#e8e0d0;}
+  .cloudBox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;padding:16px 6px;min-height:140px;}
+  .cloudTag{color:#ffe9bf;opacity:.92;line-height:1.2;}
+  #anCloudBtn{position:fixed;right:14px;bottom:224px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;}}
   .anAiBtn.busy{opacity:.5;pointer-events:none;}
   .sheetFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;}
   .counter{font-size:11px;letter-spacing:.14em;color:rgba(200,225,250,.45);}
@@ -1515,6 +1541,7 @@ window.__OFFLINE__ = true;
         <button type="button" data-m="感谢">🙏 感谢</button>
       </div>
       <button type="button" id="btnAiWish" class="anAiBtn">✨ AI 帮我写一句</button>
+      <button type="button" id="btnVoiceText" class="anAiBtn">🎤 说一句转成文字</button>
     </div>
     <div class="field">
       <span>语音祝福（可选，最长 15 秒）</span>
@@ -1741,6 +1768,65 @@ window.__OFFLINE__ = true;
   </div>
 </div>
 
+<!-- 树下小聚：接龙 / 悄悄话 / 打招呼 -->
+<div class="modal" id="modalGather" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>树下小聚</h3><button class="close" data-close>✕</button></div>
+    <div class="gatherSec">
+      <h4>🎐 祝福接龙</h4>
+      <div class="chainList" id="chainList"></div>
+      <div class="wishRow"><input id="chainIn" maxlength="60" placeholder="接一句祝福…" /></div>
+      <div class="shareFoot"><button class="btn primary" id="chainPost">接一句</button></div>
+    </div>
+    <div class="gatherSec">
+      <h4>🌙 悄悄话树洞</h4>
+      <div class="adventTip">只写给作者看，不会挂到公墙。</div>
+      <div class="wishRow"><textarea id="whisperIn" maxlength="120" rows="3" placeholder="说句心里话…"></textarea></div>
+      <div class="shareFoot"><button class="btn primary" id="whisperPost">悄悄写下</button></div>
+    </div>
+    <div class="gatherSec">
+      <h4>👋 向树下的人打招呼</h4>
+      <div class="waveList" id="waveList"></div>
+      <div class="shareFoot">
+        <button class="btn" data-wave="👋">👋</button>
+        <button class="btn" data-wave="😊">😊</button>
+        <button class="btn" data-wave="🎄">🎄</button>
+        <button class="btn" data-wave="✨">✨</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 节日故事卡翻页 -->
+<div class="modal" id="modalCards" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>树下故事卡</h3><button class="close" data-close>✕</button></div>
+    <div class="cardStage" id="cardStage"></div>
+    <div class="shareFoot">
+      <button class="btn" id="cardPrev">← 上一张</button>
+      <span id="cardIdx" style="font-size:12px;color:#9fb3cf;">1 / 5</span>
+      <button class="btn primary" id="cardNext">下一张 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI 树下小诗 -->
+<div class="modal" id="modalPoem" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>树下小诗</h3><button class="close" data-close>✕</button></div>
+    <div class="cardStage"><div class="storyCard" id="poemBody"></div></div>
+    <div class="shareFoot"><button class="btn" id="poemAgain">换一首</button></div>
+  </div>
+</div>
+
+<!-- 祝福词云墙 -->
+<div class="modal" id="modalCloud" hidden>
+  <div class="sheet">
+    <div class="sheetHead"><h3>祝福词云</h3><button class="close" data-close>✕</button></div>
+    <div class="cloudBox" id="cloudBox"></div>
+  </div>
+</div>
+
 <!-- 个人祝福卡 -->
 <div class="modal" id="modalWishCard" hidden>
   <div class="sheet">
@@ -1765,7 +1851,7 @@ window.__OFFLINE__ = true;
 <!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=A015E899"></script>
+<script src="tree.js?v=06291400"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>

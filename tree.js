@@ -3591,6 +3591,8 @@ function __auroraInit() {
     }
     // 点赞排行：真实祝福按点亮数降序，示例附在最后；数据 wishes 本身顺序不动
     var realList = wishes.filter(function (w) { return !isSample(w); }).slice().sort(function (a, b) {
+      var af = featuredIds.indexOf(a.id) >= 0 ? 1 : 0, bf = featuredIds.indexOf(b.id) >= 0 ? 1 : 0;
+      if (af !== bf) return bf - af;
       return (Number(b.lk) || 0) - (Number(a.lk) || 0);
     });
     var renderList = realList.concat(wishes.filter(isSample));
@@ -9805,6 +9807,253 @@ function __auroraInit() {
     }
     poll(); setInterval(poll, 15000);
     btn.addEventListener('click', function () { btn.classList.remove('new'); });
+  })();
+
+  /* ==================== #77 自由放烟花 ==================== */
+  (function fireworksFree() {
+    var btn = document.createElement('button');
+    btn.id = 'anFwBtn'; btn.title = '放烟花'; btn.textContent = '🎆';
+    document.body.appendChild(btn);
+    function fire() {
+      var n = 3 + Math.floor(Math.random() * 3);
+      for (var i = 0; i < n; i++) {
+        setTimeout(function () {
+          if (window.__anBurstSoft) window.__anBurstSoft(0.2 + Math.random() * 0.6, 0.15 + Math.random() * 0.5);
+        }, i * 260);
+      }
+      if (window.__anSfx && window.__anSfx.bell) { try { __anSfx.bell([1046, 1318, 1568]); } catch (e) { } }
+    }
+    btn.addEventListener('click', fire);
+  })();
+
+  /* ==================== #73 弹幕滚动墙 ==================== */
+  (function danmaku() {
+    var box = document.createElement('div'); box.id = 'anDanmu';
+    document.body.appendChild(box);
+    var toggle = document.createElement('button'); toggle.id = 'anDanmuToggle'; toggle.textContent = '💬'; toggle.title = '弹幕开关';
+    document.body.appendChild(toggle);
+    var on = true;
+    toggle.addEventListener('click', function () { on = !on; box.style.display = on ? 'block' : 'none'; if (!on) box.innerHTML = ''; });
+    function load() {
+      fetch('/api/wishes').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.data && j.data.wishes) || (j && j.wishes) || [];
+        arr = arr.filter(function (w) { return !isSample(w); });
+        if (!arr.length) return;
+        var i = 0;
+        setInterval(function () {
+          if (!on || !arr.length) return;
+          var w = arr[i % arr.length]; i++;
+          var d = document.createElement('span'); d.className = 'anDanmuItem';
+          d.style.top = (Math.random() * 80) + '%';
+          d.textContent = String(w.text || '').slice(0, 24);
+          box.appendChild(d);
+          setTimeout(function () { d.remove(); }, 9000);
+        }, 1800);
+      }).catch(function () { });
+    }
+    load();
+  })();
+
+  /* ==================== #82 个人年度关键词 ==================== */
+  (function yearKeyword() {
+    var m = loadMoments();
+    var words = {};
+    (m.wishes || []).forEach(function (w) {
+      String(w.t || '').split(/[\s，。！？、,.!?~～]+/).forEach(function (wd) {
+        wd = wd.trim(); if (wd.length < 2) return; words[wd] = (words[wd] || 0) + 1;
+      });
+    });
+    var kw = '温柔', best = 0;
+    Object.keys(words).forEach(function (k) { if (words[k] > best) { best = words[k]; kw = k; } });
+    window.__anYearKw = kw;
+    var tag = document.createElement('div'); tag.id = 'anKwTag';
+    tag.textContent = '年度关键词 · ' + kw;
+    document.body.appendChild(tag);
+  })();
+
+  /* ==================== #80 树上名字袜 ==================== */
+  (function nameSocks() {
+    var box = document.createElement('div'); box.id = 'anSocks'; document.body.appendChild(box);
+    function load() {
+      fetch('/api/wishes').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.data && j.data.wishes) || (j && j.wishes) || [];
+        var names = [], seen = {};
+        arr.forEach(function (w) { var n = String(w.f || '').trim(); if (n && !seen[n]) { seen[n] = 1; names.push(n); } });
+        if (!names.length) { box.hidden = true; return; }
+        box.hidden = false;
+        var i = 0;
+        function show() {
+          box.innerHTML = '<span class="anSock">🧦</span><span class="anSockName">' + esc(names[i % names.length]) + '</span>';
+          i++;
+        }
+        show(); setInterval(show, 5000);
+      }).catch(function () { });
+    }
+    load();
+  })();
+
+  /* ==================== #79 愿望瓶封存 ==================== */
+  (function wishBottle() {
+    var KEY = 'an_wish_v1';
+    var saved = { text: '', ts: 0 };
+    try { var p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p) saved = p; } catch (e) { }
+    window.__anWishBottle = saved;
+  })();
+
+  /* ==================== #74/#75/#76 树下小聚 ==================== */
+  (function gather() {
+    var modal = document.getElementById('modalGather');
+    if (!modal) return;
+    var btn = document.createElement('button');
+    btn.id = 'anGatherBtn'; btn.title = '树下小聚'; btn.textContent = '🤝';
+    document.body.appendChild(btn);
+
+    function loadChain() {
+      fetch('/api/chain').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.chain) || [];
+        var box = document.getElementById('chainList');
+        box.innerHTML = arr.length ? arr.map(function (w) {
+          return '<div class="chainItem"><span class="av">' + esc(w.av || '🎄') + '</span><span>' + esc(w.text || '') + '</span><span style="margin-left:auto;opacity:.6">' + esc(w.from || '') + '</span></div>';
+        }).join('') : '<div class="chainItem" style="opacity:.6">还没有人接龙，来接第一句</div>';
+      }).catch(function () { });
+    }
+    function loadWave() {
+      fetch('/api/wave').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.waves) || [];
+        var box = document.getElementById('waveList');
+        box.innerHTML = arr.length ? arr.map(function (w) {
+          return '<div class="waveItem"><span class="av">' + esc(w.av || '🎄') + '</span><span>' + esc(w.from || '') + '</span><span>' + esc(w.emoji || '👋') + '</span></div>';
+        }).join('') : '<div class="waveItem" style="opacity:.6">先打个招呼吧</div>';
+      }).catch(function () { });
+    }
+    function open() { modal.hidden = false; loadChain(); loadWave(); }
+    btn.addEventListener('click', open);
+
+    var chainIn = document.getElementById('chainIn'), chainPost = document.getElementById('chainPost');
+    chainPost.addEventListener('click', function () {
+      var t = (chainIn.value || '').trim(); if (!t) { toast('写一句再接'); return; }
+      fetch('/api/chain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: getNick(), av: getAv(), text: t }) })
+        .then(function (r) { return r.json(); }).then(function () { chainIn.value = ''; toast('接上啦'); loadChain(); }).catch(function () { });
+    });
+
+    var whisperIn = document.getElementById('whisperIn'), whisperPost = document.getElementById('whisperPost');
+    whisperPost.addEventListener('click', function () {
+      var t = (whisperIn.value || '').trim(); if (!t) { toast('先写一句心里话'); return; }
+      fetch('/api/whisper', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ av: getAv(), text: t }) })
+        .then(function (r) { return r.json(); }).then(function () { whisperIn.value = ''; toast('悄悄话已收好'); }).catch(function () { });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-wave]'), function (b) {
+      b.addEventListener('click', function () {
+        fetch('/api/wave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: getNick(), av: getAv(), emoji: b.getAttribute('data-wave') }) })
+          .then(function (r) { return r.json(); }).then(loadWave).catch(function () { });
+      });
+    });
+  })();
+
+  /* ==================== #81 故事卡 / #83 头像相框 / #84 门牌 ==================== */
+  (function season() {
+    var CARDS = [
+      { t: '雪夜来信', p: '窗外的雪落了一整夜，路灯把雪光照成暖黄。树上的灯一盏盏亮起，像是有人替你把这一年的心事，悄悄挂回了枝头。' },
+      { t: '最亮的一颗', p: '树顶那颗星星不说话，却把每一句愿望都接住。你许的愿不必大声，风会替你传很远。' },
+      { t: '给想念的人', p: '把想说的话折进礼物，挂在最密的枝桠间。等到下雪的夜晚，思念就有了形状。' },
+      { t: '跨年的钟声', p: '旧年的最后一阵风掠过树梢，新年的第一缕光从树后漫上来。无论今年过得怎样，都值得和自己抱一抱。' },
+      { t: '树下见', p: '灯会熄，雪会化，可这棵树记得你来过的每一次。来年再会时，枝头又会挂满新的祝福。' }
+    ];
+    var modal = document.getElementById('modalCards');
+    if (modal) {
+      var stage = document.getElementById('cardStage'), idx = 0;
+      function draw() {
+        var c = CARDS[idx];
+        stage.innerHTML = '<div class="storyCard"><h4>' + esc(c.t) + '</h4><p>' + esc(c.p) + '</p></div>';
+        document.getElementById('cardIdx').textContent = (idx + 1) + ' / ' + CARDS.length;
+      }
+      document.getElementById('cardPrev').addEventListener('click', function () { idx = (idx - 1 + CARDS.length) % CARDS.length; draw(); });
+      document.getElementById('cardNext').addEventListener('click', function () { idx = (idx + 1) % CARDS.length; draw(); });
+      var cbtn = document.createElement('button');
+      cbtn.id = 'anCardsBtn'; cbtn.title = '树下故事卡'; cbtn.textContent = '📖';
+      document.body.appendChild(cbtn);
+      cbtn.addEventListener('click', function () { draw(); openModal(modal); });
+    }
+    /* 门牌 + 头像节日相框 */
+    var plate = document.createElement('div');
+    plate.id = 'anPlate';
+    function renderPlate() {
+      var nick = getNick() || '路过的人';
+      plate.innerHTML = '<span class="plateAv">' + esc(getAv()) + '</span><span class="plateName">' + esc(nick) + '</span>';
+    }
+    renderPlate();
+    setInterval(renderPlate, 3000);
+  })();
+
+  /* ==================== #87 AI 树下小诗 ==================== */
+  (function poem() {
+    var modal = document.getElementById('modalPoem');
+    if (!modal) return;
+    var body = document.getElementById('poemBody');
+    function load() {
+      fetch('/api/ai-poem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: getNick() || '' }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var arr = (j && j.poem) || [];
+          body.innerHTML = arr.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') || '<p>这一句留给你。</p>';
+        }).catch(function () { });
+    }
+    var b = document.createElement('button');
+    b.id = 'anPoemBtn'; b.title = '树下小诗'; b.textContent = '📜';
+    document.body.appendChild(b);
+    b.addEventListener('click', function () { load(); openModal(modal); });
+    document.getElementById('poemAgain').addEventListener('click', load);
+  })();
+
+  /* ==================== #86 语音转文字：说一句填入祝福框 ==================== */
+  (function voiceText() {
+    var btn = document.getElementById('btnVoiceText');
+    var input = document.getElementById('inText');
+    if (!btn || !input) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { btn.disabled = true; btn.textContent = '🎤 本浏览器不支持语音'; return; }
+    var rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false;
+    var busy = false;
+    btn.addEventListener('click', function () {
+      if (busy) { try { rec.stop(); } catch (e) { } return; }
+      try { rec.start(); } catch (e) { }
+    });
+    rec.onstart = function () { busy = true; btn.textContent = '🎤 正在听…点一下停止'; };
+    rec.onend = function () { busy = false; btn.textContent = '🎤 说一句转成文字'; };
+    rec.onerror = function () { busy = false; btn.textContent = '🎤 语音没听清，重试'; };
+    rec.onresult = function (e) {
+      var t = String(e.results[0][0].transcript || '').trim();
+      if (t) input.value = (input.value ? input.value + '，' : '') + t.slice(0, 60);
+    };
+  })();
+
+  /* ==================== #89 祝福词云墙 ==================== */
+  (function cloud() {
+    var modal = document.getElementById('modalCloud'); if (!modal) return;
+    var box = document.getElementById('cloudBox');
+    var STOP = { 的: 1, 了: 1, 愿: 1, 你: 1, 我: 1, 都: 1, 是: 1, 在: 1, 这: 1, 和: 1, 也: 1, 吧: 1, 呢: 1, 啊: 1, 一: 1, 个: 1, 到: 1, 着: 1, 就: 1, 有: 1, 不: 1, 人: 1, 上: 1, 中: 1, 会: 1, 要: 1, 把: 1 };
+    function load() {
+      fetch('/api/wishes').then(function (r) { return r.json(); }).then(function (j) {
+        var arr = (j && j.data && j.data.wishes) || (j && j.wishes) || [];
+        var words = {};
+        arr.forEach(function (w) {
+          String(w.text || '').split(/[\s，。！？、,.!?~～·…""''（）()]+/).forEach(function (wd) {
+            wd = wd.trim(); if (wd.length < 2 || STOP[wd]) return; words[wd] = (words[wd] || 0) + 1;
+          });
+        });
+        var top = Object.keys(words).sort(function (a, b) { return words[b] - words[a]; }).slice(0, 16);
+        if (!top.length) { box.innerHTML = '<div class="cloudTag" style="opacity:.5">还没有祝福，先来一句</div>'; return; }
+        var max = words[top[0]];
+        box.innerHTML = top.map(function (k) {
+          var f = words[k] / max, size = 13 + Math.round(f * 14);
+          return '<span class="cloudTag" style="font-size:' + size + 'px">' + esc(k) + '</span>';
+        }).join('');
+      }).catch(function () { });
+    }
+    var b = document.createElement('button');
+    b.id = 'anCloudBtn'; b.title = '祝福词云'; b.textContent = '☁️';
+    document.body.appendChild(b);
+    b.addEventListener('click', function () { load(); openModal(modal); });
   })();
 }
 
