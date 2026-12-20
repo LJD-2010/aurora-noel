@@ -4339,7 +4339,7 @@ function __auroraInit() {
         if (box) openModal(box);
         // 首次生成自动存到本机下载文件夹；弹窗里增删照片只刷新预览，不重复下载
         if (!fromCombo) saveShot(out, name);
-        toast('合影做好了，已存到电脑下载文件夹；也可长按图片保存');
+        toast('合影做好了，长按图片保存即可');
       };
       img.onerror = function () { toast('生成失败，再点一次'); };
       img.src = src;
