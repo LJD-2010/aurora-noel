@@ -644,12 +644,12 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
   .wallSound:hover{background:rgba(255,208,138,.14);}
   .wallSound.playing{background:rgba(255,208,138,.22);border-color:rgba(255,222,168,.8);}
 
-  /* 功能栏：底部两排排布，按钮在宽度内自动换行，不再单排长横滑 */
+  /* 功能栏：Grid 均分排布，宽屏两排各 12 格，间距均匀、上下对齐 */
   .rail{
     position:fixed;left:0;right:0;margin:0 auto;top:auto;transform:none;
     width:calc(100vw - 16px);max-width:660px;box-sizing:border-box;
     bottom:calc(14px + env(safe-area-inset-bottom,0px));
-    z-index:20;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:7px;
+    z-index:20;display:grid;grid-template-columns:repeat(12,1fr);justify-items:center;align-items:center;gap:7px;
     padding:9px 12px;border-radius:20px;
     overflow:visible;
     background:rgba(6,16,28,.55);border:1px solid rgba(255,255,255,.09);
@@ -851,7 +851,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
       left:0;right:0;margin:0 auto;transform:none;top:auto;
       width:calc(100vw - 16px);max-width:660px;box-sizing:border-box;
       bottom:calc(14px + env(safe-area-inset-bottom,0px));
-      flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;
+      grid-template-columns:repeat(8,1fr);justify-items:center;align-items:center;gap:6px;
       padding:8px 10px;border-radius:20px;
       overflow:visible;
       background:rgba(6,16,28,.55);border:1px solid rgba(255,255,255,.09);
@@ -1033,7 +1033,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 </style>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script src="config.js"></script>
-  <link rel="stylesheet" href="enhance.css?v=F644F40C">
+  <link rel="stylesheet" href="enhance.css?v=8727d03b">
 <link rel="stylesheet" href="extra.css?v=39990d65">
   <link rel="preload" as="image" href="poster.webp" type="image/webp" fetchpriority="high">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1380,7 +1380,6 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
 </main>
 
 <nav class="rail">
-  <button class="railBtn" id="anRailMore" title="更多：动效 / 挡位 / 氛围 / 圣诞曲 / 小结 / 手势">⚙</button>
   <button class="railBtn" id="railWrite" title="写祝福">✎</button>
   <button class="railBtn" id="railWall" title="祝福墙">✦</button>
   <button class="railBtn" id="railHead" title="头瞄（前置摄像头）">◎</button>
@@ -1404,6 +1403,7 @@ window.__LIGHT__ = true; // 轻量版：不带摄像头模型，头瞄 / 手势�
   <button class="railBtn" id="railDecor" title="装饰 DIY：选挂饰颜色位置，布置自己的树">🎀</button>
   <button class="railBtn" id="railWallpaper" title="纯净壁纸模式：隐藏全部界面，导出无水印树景">🖼</button>
   <button class="railBtn" id="railPair" title="双人同屏合影：两台手机进同一棵树，合一张双人竖图">👫</button>
+  <button class="railBtn" id="anRailMore" title="更多：动效 / 挡位 / 氛围 / 圣诞曲 / 小结 / 手势">⚙</button>
 </nav>
 
 <div class="cineBar" id="cineBar" hidden>
