@@ -4214,7 +4214,73 @@ function __auroraInit() {
       if (line) lines.push(line);
       return lines.slice(0, 4);
     }
-    function shoot() {
+
+    /* 合影里要挂上树的照片：初始取当前已挂的照片，可在弹窗里增删 */
+    var comboPhotos = [];
+    function loadCombo() {
+      if (!comboPhotos.length && window.__anPhotoUrls) comboPhotos = window.__anPhotoUrls().slice();
+    }
+    function applyCombo() { if (window.__anTreePhotos) window.__anTreePhotos(comboPhotos); }
+
+    var shareBox = document.getElementById('modalShare');
+    var comboThumbs = null, comboFile = null;
+    function renderThumbs() {
+      if (!comboThumbs) return;
+      comboThumbs.innerHTML = '';
+      comboPhotos.forEach(function (u, i) {
+        var t = document.createElement('div');
+        t.className = 'comboThumb';
+        var im = document.createElement('img');
+        im.src = u; im.alt = '';
+        var x = document.createElement('button');
+        x.type = 'button'; x.className = 'comboX'; x.textContent = '×';
+        x.title = '从合影里移除';
+        x.onclick = function () {
+          comboPhotos.splice(i, 1);
+          applyCombo(); renderThumbs(); shoot(true);
+        };
+        t.appendChild(im); t.appendChild(x);
+        comboThumbs.appendChild(t);
+      });
+    }
+    if (shareBox) {
+      var bar = document.createElement('div');
+      bar.className = 'comboBar';
+      bar.innerHTML = '<button type="button" id="comboAdd">📷 添加我的照片到树上</button>' +
+        '<div class="comboThumbs" id="comboThumbs"></div>';
+      var tip = shareBox.querySelector('.shareTip');
+      shareBox.insertBefore(bar, tip ? tip : shareBox.firstChild);
+      comboThumbs = bar.querySelector('#comboThumbs');
+      comboFile = document.createElement('input');
+      comboFile.type = 'file'; comboFile.id = 'comboFile';
+      comboFile.accept = 'image/jpeg,image/png,image/webp'; comboFile.hidden = true;
+      shareBox.appendChild(comboFile);
+      bar.querySelector('#comboAdd').addEventListener('click', function () { comboFile.click(); });
+      comboFile.addEventListener('change', function () {
+        var fs = [].slice.call(comboFile.files || []);
+        comboFile.value = '';
+        fs = fs.filter(function (f) { return /^image\//.test(f.type || ''); });
+        if (!fs.length) return;
+        var k = 0;
+        function next() {
+          if (k >= fs.length) { applyCombo(); renderThumbs(); shoot(true); return; }
+          var f = fs[k++];
+          var shrink = window.__anShrink || function (file, cb) {
+            var fr = new FileReader();
+            fr.onload = function () { cb(fr.result); };
+            fr.readAsDataURL(file);
+          };
+          shrink(f, function (d) {
+            if (d && comboPhotos.length < 12) comboPhotos.push(d);
+            next();
+          });
+        }
+        next();
+      });
+    }
+
+    function shoot(fromCombo) {
+      loadCombo();
       var src = '';
       try {
         renderer.render(scene, camera);
@@ -4266,15 +4332,18 @@ function __auroraInit() {
         var box = document.getElementById('modalShare');
         var im = document.getElementById('shareImg');
         var dl = document.getElementById('shareDown');
+        var name = '极光圣诞树-合影-' + new Date().toISOString().slice(0, 10) + '.jpg';
         if (im) im.src = out;
-        if (dl) { dl.href = out; dl.setAttribute('download', '极光圣诞树-合影-' + new Date().toISOString().slice(0, 10) + '.jpg'); }
+        if (dl) { dl.href = out; dl.setAttribute('download', name); }
         if (box) openModal(box);
-        toast('合影做好了，长按或点下载保存');
+        // 首次生成自动存到本机下载文件夹；弹窗里增删照片只刷新预览，不重复下载
+        if (!fromCombo) saveShot(out, name);
+        toast('合影做好了，已存到电脑下载文件夹；也可长按图片保存');
       };
       img.onerror = function () { toast('生成失败，再点一次'); };
       img.src = src;
     }
-    btn.addEventListener('click', shoot);
+    btn.addEventListener('click', function () { shoot(false); });
   })();
 
   document.getElementById('btnWrite').addEventListener('click', function () { openModal(el.modalWrite); });
