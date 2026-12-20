@@ -4337,7 +4337,7 @@ function __auroraInit() {
         if (im) im.src = out;
         if (dl) { dl.href = out; dl.setAttribute('download', name); }
         if (box) openModal(box);
-        // 首次生成自动存到本机下载文件夹；弹窗里增删照片只刷新预览，不重复下载
+        // 首次生成自动保存本机；弹窗里增删照片只刷新预览，不重复下载
         if (!fromCombo) saveShot(out, name);
         toast('合影做好了，长按图片保存即可');
       };

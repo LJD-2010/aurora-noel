@@ -8,7 +8,7 @@ var VER = 'an-pwa-v5';
 var SHELL = [
   '/', '/favicon.svg', '/favicon.png', '/manifest.json', '/config.js', '/three.min.js',
   '/poster.webp', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/tree.js?v=adccf2e6', '/extra.js?v=40df9bf2', '/extra.css?v=39990d65',
+  '/tree.js?v=5f2ba91d', '/extra.js?v=40df9bf2', '/extra.css?v=39990d65',
   '/enhance.js?v=ec35e3c1', '/enhance.css?v=12fd174e'
 ];
 
