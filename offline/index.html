@@ -643,19 +643,17 @@ window.__OFFLINE__ = true;
   .wallSound:hover{background:rgba(255,208,138,.14);}
   .wallSound.playing{background:rgba(255,208,138,.22);border-color:rgba(255,222,168,.8);}
 
-  /* 功能栏：全端统一底部横滑一排，按钮再多也不竖排挤列 */
+  /* 功能栏：底部两排排布，按钮在宽度内自动换行，不再单排长横滑 */
   .rail{
     position:fixed;left:0;right:0;margin:0 auto;top:auto;transform:none;
     width:calc(100vw - 16px);max-width:660px;box-sizing:border-box;
     bottom:calc(14px + env(safe-area-inset-bottom,0px));
-    z-index:20;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;gap:6px;
-    padding:7px 10px;border-radius:20px;
-    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
-    scrollbar-width:none;-ms-overflow-style:none;
+    z-index:20;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:7px;
+    padding:9px 12px;border-radius:20px;
+    overflow:visible;
     background:rgba(6,16,28,.55);border:1px solid rgba(255,255,255,.09);
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     box-shadow:0 10px 30px rgba(0,0,0,.35);
-    scroll-snap-type:x proximity;
   }
   .rail::-webkit-scrollbar{display:none;width:0;height:0;}
   .railBtn{
@@ -852,19 +850,17 @@ window.__OFFLINE__ = true;
       left:0;right:0;margin:0 auto;transform:none;top:auto;
       width:calc(100vw - 16px);max-width:660px;box-sizing:border-box;
       bottom:calc(14px + env(safe-area-inset-bottom,0px));
-      flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;gap:6px;
-      padding:7px 10px;border-radius:20px;
-      overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
-      scrollbar-width:none;-ms-overflow-style:none;
+      flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;
+      padding:8px 10px;border-radius:20px;
+      overflow:visible;
       background:rgba(6,16,28,.55);border:1px solid rgba(255,255,255,.09);
       backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
       box-shadow:0 10px 30px rgba(0,0,0,.35);
-      scroll-snap-type:x proximity;
     }
     .rail::-webkit-scrollbar{display:none;width:0;height:0;}
-    .railBtn{background:rgba(9,26,40,.7);width:36px;height:36px;font-size:13px;flex:0 0 auto;scroll-snap-align:center;}
+    .railBtn{background:rgba(9,26,40,.7);width:34px;height:34px;font-size:13px;flex:0 0 auto;}
     .rail.rail{gap:6px;}
-    .rail .railBtn{width:36px;height:36px;font-size:13px;}
+    .rail .railBtn{width:34px;height:34px;font-size:13px;}
     .hero{bottom:88px;}
     .topbar{padding:10px 16px;}
     .brandSub{display:none;}
