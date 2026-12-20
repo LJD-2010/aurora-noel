@@ -15,7 +15,10 @@
 <meta property="og:image:height" content="1742">
 <meta property="og:url" content="https://noel.47.82.88.159.nip.io/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap">
+<link rel="preload" as="style" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Great+Vibes&display=swap" onload="this.rel='stylesheet'">
+<!-- 字体样式不阻塞渲染：拿不到就退回系统宋体，不会卡住整页 -->
+<link rel="preload" as="script" href="/three.min.js">
+<link rel="preload" as="script" href="/tree.js?v=67cbaf62">
 <style>
   :root{
     --ink:#eaf4ff;
@@ -1178,7 +1181,7 @@
 <script src="./face-embed.js"></script>
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
-<script src="tree.js?v=8146bfe9"></script>
+<script src="tree.js?v=67cbaf62"></script>
 
 <!-- ===== AN_TUT 新手教程 ===== -->
 <style>
@@ -1623,11 +1626,13 @@
   <script src="/enhance.js?v=7a0d7190"></script>
 <script src="/extra.js?v=40df9bf2"></script>
 <script>
-/* PWA：注册 Service Worker（只加速静态资源，不影响任何上传） */
+/* PWA：注册 Service Worker（只加速静态资源，不影响任何上传）
+   带 ?v= 是因为 nginx 给 js 加了 30 天强缓存，不加版本号新 SW 可能装不上；
+   以后改 sw.js 记得把这个数字往上加。 */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     setTimeout(function () {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { });
+      navigator.serviceWorker.register('/sw.js?v=3', { scope: '/' }).catch(function () { });
     }, 1200);
   });
 }

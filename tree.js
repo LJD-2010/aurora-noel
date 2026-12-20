@@ -6,10 +6,19 @@ function __auroraInit() {
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 兜底：无论初始化是否出错，最多 9 秒后撤掉“正在点亮”遮罩
+  // 兜底：网络慢或初始化出错时，15 秒给一次手动重试的机会，30 秒还没好就撤掉遮罩
   setTimeout(function () {
-    if (boot) { boot.classList.add('gone'); boot.style.display = 'none'; }
-  }, 45000);
+    if (!boot || boot.classList.contains('gone')) return;
+    boot.style.fontSize = '13px';
+    boot.style.cursor = 'pointer';
+    var txt = boot.querySelector && boot.querySelector('.bootTxt');
+    if (txt) txt.textContent = '这次加载有点慢，点一下重试';
+    else boot.textContent = '这次加载有点慢，点一下重试';
+    boot.addEventListener('click', function () { location.reload(); });
+    setTimeout(function () {
+      if (boot) { boot.classList.add('gone'); boot.style.display = 'none'; }
+    }, 15000);
+  }, 15000);
 
   // 引擎没就绪时：换一种方式补载，成功后重新初始化（不刷新页面）
   if (!window.THREE) {
