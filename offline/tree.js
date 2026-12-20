@@ -5106,6 +5106,12 @@ function __auroraInit() {
   }
 
   function tryFaceModel() {
+    // 人脸权重 360KB 改为延后加载（离线版/Pages 版），没到位就先等它
+    if (typeof FACE_EMBED === 'undefined' && window.__loadFaceEmbed) {
+      HEAD.modelState = 'loading-embed';
+      window.__loadFaceEmbed().then(tryFaceModel, tryFaceModel);
+      return;
+    }
     // worker 路线在部分浏览器里推理卡死不回包（表现就是一直“识别中”），网页版一律走主线程 WebGL
     HEAD.modelState = 'loading-main';
     tryFaceModelMain();

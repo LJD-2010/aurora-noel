@@ -318,11 +318,48 @@ window.__OFFLINE__ = true;
     }, true);
   }
 
+  /* 人脸权重 360KB：不再首屏阻塞，用得到才拉；空闲时预热一份 */
+  var faceEmbedPromise = null;
+  window.__loadFaceEmbed = function () {
+    if (window.FACE_EMBED) return Promise.resolve(true);
+    if (!faceEmbedPromise) {
+      faceEmbedPromise = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = './face-embed.js';
+        s.onload = function () { res(true); };
+        s.onerror = function () { rej(new Error('face-embed load fail')); };
+        document.head.appendChild(s);
+      });
+    }
+    return faceEmbedPromise;
+  };
+
+  /* 第一次点头瞄时提醒一下要下多少，免得以为卡死 */
+  function headFirstTip() {
+    if (document.body.classList.contains('anFileMode') || document.body.classList.contains('anLightMode')) return;
+    try { if (localStorage.getItem('an_head_tip')) return; } catch (e) { }
+    try { localStorage.setItem('an_head_tip', '1'); } catch (e) { }
+    tip('头瞄第一次开要下约 13MB 模型（wasm + 人脸权重），慢十几秒是正常的，下过之后就秒开', 5600);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== document.body) {
+      if (t.id === 'railHead') { headFirstTip(); break; }
+      t = t.parentNode;
+    }
+  }, true);
+
   ready(function () {
     if (window.__LIGHT__) document.body.classList.add('anLightMode');
     buildFileTip();
     hideVoiceField();
     buildWallTools();
+    // 首屏画完之后再悄悄把人脸权重拿下来，真点头瞄时就已经在了
+    if (!window.__LIGHT__) {
+      window.addEventListener('load', function () {
+        setTimeout(function () { window.__loadFaceEmbed().catch(function () { }); }, 2000);
+      });
+    }
   });
 })();
 </script>
@@ -1499,7 +1536,7 @@ window.__OFFLINE__ = true;
 <div class="toast" id="toast"></div>
 <div id="boot"><img class="bootPic" src="poster.webp" alt="" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='/poster.jpg'"><span class="bootTxt">正在点亮圣诞树…</span></div>
 
-<script src="./face-embed.js"></script>
+<!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
 <script src="tree.js?v=67cbaf62"></script>
