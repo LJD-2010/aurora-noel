@@ -2,6 +2,9 @@
 
 一棵能写祝福的裸眼 3D 极光圣诞树。线上站点：<https://noel.47.82.88.159.nip.io>
 
+**GitHub Pages（离线版托管，https，摄像头可用）**：<https://ljd-2010.github.io/aurora-noel/>
+轻量版：<https://ljd-2010.github.io/aurora-noel/light/>
+
 ## 目录
 
 | 文件 | 说明 |
