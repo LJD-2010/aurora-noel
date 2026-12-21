@@ -1,9 +1,16 @@
 # Aurora Noel · 极光圣诞树
 
-一棵能写祝福的裸眼 3D 极光圣诞树。线上站点：<https://noel.47.82.88.159.nip.io>
+一棵能写祝福的裸眼 3D 极光圣诞树。线上站点：<https://noel-47-82-88-159.sslip.io>
 
-**GitHub Pages（离线版托管，https，摄像头可用）**：<https://ljd-2010.github.io/aurora-noel/>
+**GitHub Pages（在线版，https，摄像头可用）**：<https://ljd-2010.github.io/aurora-noel/>
 轻量版：<https://ljd-2010.github.io/aurora-noel/light/>
+
+## 离线版下载（不联网，解压即用）
+
+离线包不做网页，直接下载 zip：[`downloads/aurora-noel-offline.zip`](downloads/aurora-noel-offline.zip)
+直链：<https://github.com/LJD-2010/aurora-noel/raw/main/downloads/aurora-noel-offline.zip>
+
+解压后双击 `启动预览.bat`（或直接打开 `index.html`）即可运行，无需联网。
 
 ## 目录
 
@@ -21,9 +28,9 @@
 | `bgm/aurora-loop.m4a` | 背景音乐 |
 | `poster.*` / `share.*` / `qr.png` | 首屏海报、分享卡底图、二维码 |
 
-## 离线版（offline/）
+## 离线版源码（offline/）
 
-`offline/` 是一份不联网也能跑的完整站点：解压即用，双击 `启动预览.bat` 会自动起一个只监听 `127.0.0.1` 的静态服务并打开浏览器。
+`offline/` 是离线包的源码与打包目录；**给访客下载请用上面 `downloads/aurora-noel-offline.zip`**，不要把 `offline/` 当网页打开。这份壳不联网也能跑：解压即用，双击 `启动预览.bat` 会自动起一个只监听 `127.0.0.1` 的静态服务并打开浏览器。
 
 - 摄像头相关的「头瞄」「手势控制」必须在 `localhost` 或 `https` 下才被浏览器允许。直接双击 `index.html` 时页面顶部会自动弹一条提示，并把「头瞄 / 手势 / 挡位」三个按钮置灰（`body.anFileMode`），不会再出现「点了没反应」。
 - 保留：极光夜空、圣诞树、流星、篝火、飘雪、头瞄、手势、雪夜来信、祝福墙（只存本机 `localStorage`，别人看不到）、配色、运镜、陀螺仪、圣诞曲、新手教程。
