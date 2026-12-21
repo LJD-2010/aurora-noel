@@ -10494,6 +10494,180 @@ function __auroraInit() {
   });
   btn.addEventListener('click', function () { load(); openModal(modal); });
 })();
+
+/* E1 手绘圣诞树：在树视图上盖一层透明画布涂鸦装饰 */
+(function drawTree() {
+  var css = document.createElement('style');
+  css.textContent = [
+    '#anDrawPad{position:fixed;inset:0;z-index:40;pointer-events:none;touch-action:none;}',
+    '#anDrawBar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:41;display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(10,18,30,.92);border:1px solid rgba(255,214,150,.28);}',
+    '#anDrawBar.show{display:flex;}',
+    '.anSw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:pointer;flex:none;}',
+    '#anDrawBar button{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,214,150,.3);background:rgba(255,214,150,.08);color:#ffe6c2;font:600 13px/1 "PingFang SC",sans-serif;cursor:pointer;white-space:nowrap;}'
+  ].join('');
+  document.head.appendChild(css);
+
+  var btn = document.createElement('button');
+  btn.id = 'anDrawBtn'; btn.title = '手绘圣诞树'; btn.textContent = '✏️';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:804px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;';
+  document.body.appendChild(btn);
+
+  var pad = document.createElement('canvas'); pad.id = 'anDrawPad';
+  var bar = document.createElement('div'); bar.id = 'anDrawBar';
+  document.body.appendChild(pad); document.body.appendChild(bar);
+  var ctx = pad.getContext('2d');
+
+  var colors = ['#ffd27a', '#ff6b6b', '#7ee2a8', '#ffffff', '#7fb7ff'];
+  var color = colors[0], size = 4, erasing = false, active = false, drawing = false, last = null;
+
+  function buildBar() {
+    bar.innerHTML = '';
+    colors.forEach(function (c) {
+      var sw = document.createElement('button'); sw.className = 'anSw'; sw.style.background = c;
+      sw.style.boxShadow = c === color ? '0 0 0 2px #ffd27a' : 'none';
+      sw.addEventListener('click', function () { color = c; erasing = false; buildBar(); });
+      bar.appendChild(sw);
+    });
+    var bErase = document.createElement('button'); bErase.textContent = '🧽';
+    bErase.addEventListener('click', function () { erasing = true; buildBar(); });
+    bar.appendChild(bErase);
+    var bWide = document.createElement('button'); bWide.textContent = '粗';
+    bWide.addEventListener('click', function () { size = 9; });
+    bar.appendChild(bWide);
+    var bFine = document.createElement('button'); bFine.textContent = '细';
+    bFine.addEventListener('click', function () { size = 3; });
+    bar.appendChild(bFine);
+    var bClear = document.createElement('button'); bClear.textContent = '清空';
+    bClear.addEventListener('click', function () { ctx.clearRect(0, 0, pad.width, pad.height); });
+    bar.appendChild(bClear);
+    var bSave = document.createElement('button'); bSave.textContent = '保存';
+    bSave.addEventListener('click', save);
+    bar.appendChild(bSave);
+    var bExit = document.createElement('button'); bExit.textContent = '退出';
+    bExit.addEventListener('click', exitDraw);
+    bar.appendChild(bExit);
+  }
+
+  function fit() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var r = pad.getBoundingClientRect();
+    var old = null;
+    try { old = pad.width > 0 ? ctx.getImageData(0, 0, pad.width, pad.height) : null; } catch (e) {}
+    pad.width = Math.max(320, Math.round(r.width * dpr));
+    pad.height = Math.max(240, Math.round(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (old) { try { ctx.putImageData(old, 0, 0); } catch (e) {} }
+  }
+
+  function pos(e) {
+    var r = pad.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function strokeTo(p) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (erasing) { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = size * 3; }
+    else { ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = color; ctx.lineWidth = size; }
+    ctx.beginPath();
+    if (last) {
+      var mx = (last.x + p.x) / 2, my = (last.y + p.y) / 2;
+      ctx.moveTo(last.x, last.y);
+      ctx.quadraticCurveTo(last.x, last.y, mx, my);
+      ctx.lineTo(p.x, p.y);
+    } else { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.1, p.y + 0.1); }
+    ctx.stroke();
+    last = p;
+  }
+
+  pad.addEventListener('pointerdown', function (e) {
+    if (!active) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    try { pad.setPointerCapture(e.pointerId); } catch (er) {}
+    drawing = true; last = null;
+    strokeTo(pos(e));
+  });
+  pad.addEventListener('pointermove', function (e) {
+    if (!active || !drawing) return;
+    e.preventDefault();
+    strokeTo(pos(e));
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) {
+    pad.addEventListener(k, function () { drawing = false; last = null; });
+  });
+
+  function enterDraw() {
+    active = true;
+    pad.style.pointerEvents = 'auto';
+    bar.classList.add('show');
+    buildBar(); fit();
+    toast('手绘模式：在树上画点装饰，退出前可保存');
+  }
+  function exitDraw() {
+    active = false;
+    pad.style.pointerEvents = 'none';
+    bar.classList.remove('show');
+  }
+  function save() {
+    var a = document.createElement('a');
+    a.download = '手绘圣诞树.png';
+    a.href = pad.toDataURL('image/png');
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); }, 400);
+    toast('手绘装饰已保存');
+  }
+  btn.addEventListener('click', function () { active ? exitDraw() : enterDraw(); });
+  window.addEventListener('resize', function () { if (active) fit(); });
+})();
+
+/* E2 AR 实景树：摄像头实景垫底，3D 树实时叠在实景上 */
+(function arLive() {
+  var css = document.createElement('style');
+  css.textContent = [
+    '#anArBg{position:fixed;inset:0;z-index:0;object-fit:cover;transform:scaleX(-1);display:none;}',
+    '#cv{z-index:1;}',
+    'body.ar-on::after{display:none;}'
+  ].join('');
+  document.head.appendChild(css);
+
+  var btn = document.createElement('button');
+  btn.id = 'anArBtn'; btn.title = 'AR 实景树'; btn.textContent = '📱';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:848px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;';
+  document.body.appendChild(btn);
+
+  var video = null, stream = null, on = false;
+
+  function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('这台设备没有摄像头'); return; }
+    if (on) { stop(); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false })
+      .then(function (s) {
+        stream = s;
+        if (!video) {
+          video = document.createElement('video');
+          video.id = 'anArBg'; video.autoplay = true; video.muted = true;
+          video.setAttribute('playsinline', '');
+          document.body.appendChild(video);
+        }
+        video.srcObject = s;
+        video.style.display = 'block';
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+        document.body.classList.add('ar-on');
+        on = true;
+        toast('AR 实景已开 · 树叠在实景里，再点关闭');
+      })
+      .catch(function () { toast('摄像头打不开，检查一下权限'); });
+  }
+  function stop() {
+    on = false;
+    document.body.classList.remove('ar-on');
+    if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} stream = null; }
+    if (video) video.style.display = 'none';
+  }
+  btn.addEventListener('click', start);
+  window.addEventListener('beforeunload', stop);
+})();
+
 }
 
 __auroraInit();
