@@ -5075,8 +5075,21 @@ function __auroraInit() {
       src.start(t); src.stop(t + 0.5);
     } catch (e) {}
   }
-  function sfxBell() { chime([1318, 1760, 2093]); }
+  var SFX_THEMES = [[1318, 1760, 2093], [1567, 2093, 2637], [1046, 1318, 1567]];
+  var sfxMode = 0;
+  try { sfxMode = Math.max(0, parseInt(localStorage.getItem('an_sfx_v1') || '0', 10) || 0) % SFX_THEMES.length; } catch (e) { }
+  function sfxBell() { chime(SFX_THEMES[sfxMode]); }
   window.__anSfx = { bell: sfxBell, wind: sfxWind, rustle: sfxRustle };
+  window.__anSfxTheme = {
+    names: ['暖铃', '风铃', '钢片'],
+    get mode() { return sfxMode; },
+    next: function () {
+      sfxMode = (sfxMode + 1) % SFX_THEMES.length;
+      try { localStorage.setItem('an_sfx_v1', String(sfxMode)); } catch (e) { }
+      sfxBell();
+      return sfxMode;
+    }
+  };
 
   // 任意点击都顺手唤醒音频（部分手机第一次播放后会被挂起）
   document.addEventListener('pointerdown', function () {
@@ -10666,6 +10679,118 @@ function __auroraInit() {
   }
   btn.addEventListener('click', start);
   window.addEventListener('beforeunload', stop);
+})();
+
+
+/* F 大类二级菜单：把右侧浮动按钮收进 6 个主按钮 */
+(function catMenu() {
+  var css = document.createElement('style');
+  css.textContent = [
+    '.catBtn{position:fixed;right:14px;z-index:60;width:42px;height:42px;border-radius:50%;font-size:19px;background:rgba(30,30,46,.88);border:1px solid rgba(255,255,255,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;}',
+    '.catBtn.on{border-color:rgba(255,214,150,.75);box-shadow:0 0 18px rgba(255,208,138,.3);}',
+    '.catMenu{position:fixed;right:64px;z-index:59;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:rgba(12,20,32,.94);border:1px solid rgba(255,214,150,.26);min-width:168px;}',
+    '.catMenu.show{display:flex;}',
+    '.catItem{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#ffe9c9;font:600 13.5px/1 "PingFang SC",sans-serif;cursor:pointer;text-align:left;}',
+    '.catItem:hover{background:rgba(255,214,150,.12);}',
+    '.catItem .ci{font-size:17px;}'
+  ].join('');
+  document.head.appendChild(css);
+
+  var CATS = [
+    { icon: '💬', label: '互动', bottom: 700, items: [
+      { id: 'anBumpBtn', icon: '🤝', label: '碰一碰' },
+      { id: 'anLyricBtn', icon: '🎤', label: '歌词接龙' },
+      { id: 'anStarBtn', icon: '⭐', label: '星空许愿墙' },
+      { id: 'anGatherBtn', icon: '👥', label: '树下小聚' }
+    ]},
+    { icon: '🎨', label: '装扮', bottom: 752, items: [
+      { id: 'anThemeBtn', icon: '🌈', label: '树景配色' },
+      { id: 'anDressBtn', icon: '🎨', label: '装扮我的树' },
+      { id: 'anDrawBtn', icon: '✏️', label: '手绘圣诞树' },
+      { id: 'anPostcardBtn', icon: '📮', label: '节日明信片' },
+      { id: 'anVoiceBtn', icon: '🎙️', label: '语音贺卡' }
+    ]},
+    { icon: '🎆', label: '玩法', bottom: 804, items: [
+      { id: 'anFwBtn', icon: '🎆', label: '放烟花' },
+      { id: 'anDanmuToggle', icon: '💬', label: '弹幕开关' },
+      { id: 'anSnowBtn', icon: '🌨', label: '摇树落雪' },
+      { id: 'anFortuneBtn', icon: '🔮', label: '运势签' },
+      { id: 'anGachaBtn', icon: '🥚', label: '节日扭蛋' },
+      { id: 'anCountBtn', icon: '⏳', label: '自定义倒计时' },
+      { id: 'anLetterBtn', icon: '✉️', label: '愿望回信' }
+    ]},
+    { icon: '📸', label: '影像', bottom: 856, items: [
+      { id: 'anArBtn', icon: '📱', label: 'AR 实景树' }
+    ]},
+    { icon: '🌟', label: '我的', bottom: 908, items: [
+      { id: 'anFootBtn', icon: '👣', label: '我的足迹' },
+      { id: 'anCardsBtn', icon: '📖', label: '树下故事卡' },
+      { id: 'anPoemBtn', icon: '📜', label: '树下小诗' },
+      { id: 'anCloudBtn', icon: '☁️', label: '祝福词云' }
+    ]},
+    { icon: '🎵', label: '声音', bottom: 960, items: [
+      { id: 'anBgmBtn', icon: '🎵', label: '背景音乐' },
+      { id: '__sfxTheme', icon: '🔔', label: '音效主题', custom: 1 }
+    ]}
+  ];
+
+  // 隐藏被归集的旧浮动按钮
+  CATS.forEach(function (c) {
+    c.items.forEach(function (it) {
+      if (it.custom) return;
+      var old = document.getElementById(it.id);
+      if (old) old.style.display = 'none';
+    });
+  });
+
+  var openCat = -1;
+  function closeAll() {
+    document.querySelectorAll('.catMenu').forEach(function (m) { m.classList.remove('show'); });
+    document.querySelectorAll('.catBtn').forEach(function (b) { b.classList.remove('on'); });
+    openCat = -1;
+  }
+
+  CATS.forEach(function (c, ci) {
+    var btn = document.createElement('button');
+    btn.className = 'catBtn'; btn.textContent = c.icon; btn.title = c.label;
+    btn.style.bottom = c.bottom + 'px';
+    document.body.appendChild(btn);
+
+    var menu = document.createElement('div');
+    menu.className = 'catMenu';
+    menu.style.bottom = c.bottom + 'px';
+    c.items.forEach(function (it) {
+      var item = document.createElement('button');
+      item.className = 'catItem';
+      item.innerHTML = '<span class="ci">' + it.icon + '</span><span>' + it.label + '</span>';
+      item.addEventListener('click', function () {
+        if (it.custom) {
+          if (window.__anSfxTheme) {
+            var m = window.__anSfxTheme.next();
+            toast('音效主题：' + window.__anSfxTheme.names[m]);
+          }
+          return;
+        }
+        var old = document.getElementById(it.id);
+        if (old) old.click();
+      });
+      menu.appendChild(item);
+    });
+    document.body.appendChild(menu);
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (openCat === ci) { closeAll(); return; }
+      closeAll();
+      menu.classList.add('show');
+      btn.classList.add('on');
+      openCat = ci;
+    });
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.target.closest || !e.target.closest('.catBtn,.catMenu')) closeAll();
+  });
 })();
 
 }
