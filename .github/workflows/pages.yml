@@ -4,8 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'offline/**'
+      - 'index.html'
+      - 'tree.js'
+      - 'enhance.js'
+      - 'extra.js'
+      - 'enhance.css'
+      - 'extra.css'
+      - 'sw.js'
       - 'light/**'
+      - 'downloads/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -23,12 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 组装站点（根 = 离线版完整版，/light = 轻量版）
+      - name: 组装站点（根 = 在线版，/light = 轻量版，/downloads = 离线下载包）
         run: |
-          mkdir -p dist
-          cp -r offline/. dist/
-          mkdir -p dist/light
+          mkdir -p dist dist/light dist/downloads
+          for f in $(ls -A | grep -vE '^(offline|light|downloads|.github|dist)$'); do cp -r "$f" dist/; done
           cp -r light/. dist/light/
+          cp -r downloads/. dist/downloads/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
