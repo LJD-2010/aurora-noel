@@ -10699,44 +10699,72 @@ function __auroraInit() {
   document.head.appendChild(css);
 
   var CATS = [
-    { icon: '💬', label: '互动', bottom: 30, items: [
+    { icon: '💬', label: '互动', bottom: 24, items: [
+      { id: 'railWrite', icon: '✎', label: '写祝福' },
+      { id: 'railWall', icon: '✦', label: '祝福墙' },
+      { id: 'railDrift', icon: '🕊', label: '祝福漂流' },
+      { id: 'railMeteor', icon: '🌠', label: '流星许愿' },
       { id: 'anBumpBtn', icon: '🤝', label: '碰一碰' },
       { id: 'anLyricBtn', icon: '🎤', label: '歌词接龙' },
       { id: 'anStarBtn', icon: '⭐', label: '星空许愿墙' },
       { id: 'anGatherBtn', icon: '👥', label: '树下小聚' }
     ]},
-    { icon: '🎨', label: '装扮', bottom: 88, items: [
-      { id: 'anThemeBtn', icon: '🌈', label: '树景配色' },
-      { id: 'anDressBtn', icon: '🎨', label: '装扮我的树' },
+    { icon: '🎨', label: '装扮', bottom: 82, items: [
+      { id: 'railPalette', icon: '🎨', label: '树身配色' },
+      { id: 'railDecor', icon: '🎀', label: '装饰 DIY' },
+      { id: 'anThemeBtn', icon: '🌈', label: '主题配色' },
+      { id: 'anDressBtn', icon: '🧣', label: '装扮我的树' },
       { id: 'anDrawBtn', icon: '✏️', label: '手绘圣诞树' },
       { id: 'anPostcardBtn', icon: '📮', label: '节日明信片' },
       { id: 'anVoiceBtn', icon: '🎙️', label: '语音贺卡' }
     ]},
-    { icon: '🎆', label: '玩法', bottom: 146, items: [
+    { icon: '🎆', label: '玩法', bottom: 140, items: [
       { id: 'anFwBtn', icon: '🎆', label: '放烟花' },
       { id: 'anDanmuToggle', icon: '💬', label: '弹幕开关' },
       { id: 'anSnowBtn', icon: '🌨', label: '摇树落雪' },
+      { id: 'railCine', icon: '🎬', label: '运镜模式' },
+      { id: 'railLetter', icon: '✉', label: '雪橇来信' },
+      { id: 'railAdvent', icon: '📅', label: '每日盲盒' },
       { id: 'anFortuneBtn', icon: '🔮', label: '运势签' },
       { id: 'anGachaBtn', icon: '🥚', label: '节日扭蛋' },
       { id: 'anCountBtn', icon: '⏳', label: '自定义倒计时' },
       { id: 'anLetterBtn', icon: '✉️', label: '愿望回信' }
     ]},
-    { icon: '📸', label: '影像', bottom: 204, items: [
+    { icon: '📸', label: '影像', bottom: 198, items: [
+      { id: 'railUpload', icon: '📷', label: '上传照片' },
+      { id: 'railPhoto', icon: '🤳', label: '合影' },
+      { id: 'railPair', icon: '👫', label: '双人合影' },
+      { id: 'railShare', icon: '🔗', label: '分享卡片' },
+      { id: 'railFeedback', icon: '📹', label: '反馈录屏' },
+      { id: 'railWallpaper', icon: '🖼', label: '纯净壁纸' },
+      { id: 'railPhotos', icon: '🌠', label: '我的照片流星' },
       { id: 'anArBtn', icon: '📱', label: 'AR 实景树' }
     ]},
-    { icon: '🌟', label: '我的', bottom: 262, items: [
+    { icon: '🌟', label: '我的', bottom: 256, items: [
+      { id: 'railMoments', icon: '🌟', label: '树下时刻' },
+      { id: 'railGoals', icon: '🎯', label: '愿望清单' },
+      { id: 'railReport', icon: '📊', label: '年度报告' },
       { id: 'anFootBtn', icon: '👣', label: '我的足迹' },
-      { id: 'anCardsBtn', icon: '📖', label: '树下故事卡' },
+      { id: 'anCardsBtn', icon: '📖', label: '故事卡' },
       { id: 'anPoemBtn', icon: '📜', label: '树下小诗' },
       { id: 'anCloudBtn', icon: '☁️', label: '祝福词云' }
     ]},
-    { icon: '🎵', label: '声音', bottom: 320, items: [
+    { icon: '🎵', label: '声音', bottom: 314, items: [
       { id: 'anBgmBtn', icon: '🎵', label: '背景音乐' },
       { id: '__sfxTheme', icon: '🔔', label: '音效主题', custom: 1 }
+    ]},
+    { icon: '⚙️', label: '设置', bottom: 372, items: [
+      { id: 'railHead', icon: '◎', label: '头瞄' },
+      { id: 'railGyro', icon: '🧭', label: '陀螺仪' },
+      { id: 'railReset', icon: '⟳', label: '重置视角' },
+      { id: 'railFull', icon: '⤢', label: '全屏' },
+      { id: 'anRailMore', icon: '⚙', label: '更多' }
     ]}
   ];
 
-  // 隐藏被归集的旧浮动按钮
+  // 隐藏被归集的底部 rail 与旧浮动按钮
+  var railNav = document.querySelector('nav.rail');
+  if (railNav) railNav.style.display = 'none';
   CATS.forEach(function (c) {
     c.items.forEach(function (it) {
       if (it.custom) return;
