@@ -10383,6 +10383,117 @@ function __auroraInit() {
   }
   btn.addEventListener('click', function () { render(); openModal(modal); });
 })();
+/* ==================== 第三批D：碰一碰 / 歌词接龙 / 星空许愿墙 ==================== */
+
+/* D1 碰一碰传祝福 */
+(function bump() {
+  var btn = document.createElement('button'); btn.id = 'anBumpBtn'; btn.title = '碰一碰'; btn.textContent = '🤝';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:672px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;';
+  document.body.appendChild(btn);
+  var modal = document.createElement('div'); modal.className = 'modal'; modal.id = 'modalBump'; modal.hidden = true;
+  modal.innerHTML = '<div class="sheet"><div class="sheetHead"><h3>碰一碰传祝福</h3><button class="close" data-close>✕</button></div>'
+    + '<div class="wishRow"><input id="bumpText" maxlength="80" placeholder="碰一碰，把这句送给树下的人…"></div>'
+    + '<div class="shareFoot"><button class="btn primary" id="bumpSend">碰一碰送出</button></div>'
+    + '<div class="cardStage"><div class="storyCard" id="bumpList"></div></div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector('[data-close]').addEventListener('click', closeModals);
+  var list = modal.querySelector('#bumpList');
+  function render(items) {
+    if (!items || !items.length) { list.innerHTML = '<p style="color:#9fb3cf;">还没有人碰一碰，先来送一句吧。</p>'; return; }
+    list.innerHTML = items.map(function (it) {
+      return '<div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);"><span>' + esc(it.av || '🎄') + '</span><div><div style="font-size:12px;color:#9fb3cf;">' + esc(it.from || '路过的人') + '</div><div>' + esc(it.text || '') + '</div></div></div>';
+    }).join('');
+  }
+  function load() {
+    fetch('/api/bump').then(function (r) { return r.json(); }).then(function (d) { render(d.bumps); }).catch(function () { list.innerHTML = '<p style="color:#9fb3cf;">列表暂时没取到。</p>'; });
+  }
+  modal.querySelector('#bumpSend').addEventListener('click', function () {
+    var t = modal.querySelector('#bumpText').value.trim();
+    if (!t) { toast('先写一句祝福吧'); return; }
+    fetch('/api/bump', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: getNick(), av: getAv(), text: t }) })
+      .then(function (r) { return r.json(); }).then(function () { modal.querySelector('#bumpText').value = ''; toast('祝福已送出'); load(); }).catch(function () { toast('送出失败，稍后再试'); });
+  });
+  btn.addEventListener('click', function () { load(); openModal(modal); });
+})();
+
+/* D2 歌词接龙 */
+(function lyric() {
+  var btn = document.createElement('button'); btn.id = 'anLyricBtn'; btn.title = '歌词接龙'; btn.textContent = '🎤';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:716px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;';
+  document.body.appendChild(btn);
+  var modal = document.createElement('div'); modal.className = 'modal'; modal.id = 'modalLyric'; modal.hidden = true;
+  modal.innerHTML = '<div class="sheet"><div class="sheetHead"><h3>歌词接龙</h3><button class="close" data-close>✕</button></div>'
+    + '<div class="wishRow"><input id="lyricLine" maxlength="60" placeholder="接一句歌词，或唱出你想到的那句…"></div>'
+    + '<div class="shareFoot"><button class="btn primary" id="lyricSend">接一句</button></div>'
+    + '<div class="cardStage"><div class="storyCard" id="lyricList"></div></div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector('[data-close]').addEventListener('click', closeModals);
+  var list = modal.querySelector('#lyricList');
+  function render(items) {
+    if (!items || !items.length) { list.innerHTML = '<p style="color:#9fb3cf;">接龙还没开始，来唱第一句。</p>'; return; }
+    list.innerHTML = items.map(function (it) {
+      return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);"><div>' + esc(it.line || '') + '</div><div style="font-size:12px;color:#9fb3cf;">' + esc(it.av || '🎄') + ' ' + esc(it.from || '路过的人') + '</div></div>';
+    }).join('');
+  }
+  function load() {
+    fetch('/api/lyric').then(function (r) { return r.json(); }).then(function (d) { render(d.lyrics); }).catch(function () { list.innerHTML = '<p style="color:#9fb3cf;">接龙暂时没取到。</p>'; });
+  }
+  modal.querySelector('#lyricSend').addEventListener('click', function () {
+    var t = modal.querySelector('#lyricLine').value.trim();
+    if (!t) { toast('先填一句歌词吧'); return; }
+    fetch('/api/lyric', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: getNick(), av: getAv(), line: t }) })
+      .then(function (r) { return r.json(); }).then(function () { modal.querySelector('#lyricLine').value = ''; toast('接上来了'); load(); }).catch(function () { toast('发送失败，稍后再试'); });
+  });
+  btn.addEventListener('click', function () { load(); openModal(modal); });
+})();
+
+/* D3 星空许愿墙：可点亮他人愿望 */
+(function starwall() {
+  var btn = document.createElement('button'); btn.id = 'anStarBtn'; btn.title = '星空许愿墙'; btn.textContent = '⭐';
+  btn.style.cssText = 'position:fixed;right:14px;bottom:760px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:18px;background:rgba(30,30,46,.85);border:1px solid rgba(255,255,255,.2);cursor:pointer;';
+  document.body.appendChild(btn);
+  var modal = document.createElement('div'); modal.className = 'modal'; modal.id = 'modalStar'; modal.hidden = true;
+  modal.innerHTML = '<div class="sheet"><div class="sheetHead"><h3>星空许愿墙</h3><button class="close" data-close>✕</button></div>'
+    + '<div class="wishRow"><input id="starText" maxlength="80" placeholder="把愿望挂上一颗星…"></div>'
+    + '<div class="shareFoot"><button class="btn primary" id="starSend">挂上星</button></div>'
+    + '<div class="cardStage"><div class="storyCard" id="starList"></div></div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector('[data-close]').addEventListener('click', closeModals);
+  var list = modal.querySelector('#starList');
+  function litSet() { try { return JSON.parse(localStorage.getItem('an_lit_v1') || '[]'); } catch (e) { return []; } }
+  function saveLit(arr) { localStorage.setItem('an_lit_v1', JSON.stringify(arr)); }
+  function render(items) {
+    if (!items || !items.length) { list.innerHTML = '<p style="color:#9fb3cf;">星还没亮，来挂第一颗。</p>'; return; }
+    var lit = litSet();
+    list.innerHTML = items.map(function (it) {
+      var done = lit.indexOf(it.id) >= 0;
+      return '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);">'
+        + '<span>' + esc(it.av || '🎄') + '</span><div style="flex:1;"><div>' + esc(it.text || '') + '</div><div style="font-size:12px;color:#9fb3cf;">' + esc(it.from || '路过的人') + '</div></div>'
+        + '<button class="starLight' + (done ? ' done' : '') + '" data-id="' + it.id + '" style="border:none;background:none;cursor:pointer;font-size:16px;opacity:' + (done ? '.5' : '1') + ';">⭐ <span>' + (it.lights || 0) + '</span></button></div>';
+    }).join('');
+  }
+  function load() {
+    fetch('/api/starwall').then(function (r) { return r.json(); }).then(function (d) { render(d.stars); }).catch(function () { list.innerHTML = '<p style="color:#9fb3cf;">星星暂时没取到。</p>'; });
+  }
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-id]'); if (!b) return;
+    var id = b.getAttribute('data-id');
+    if (litSet().indexOf(id) >= 0) { toast('这颗你已经点亮过啦'); return; }
+    fetch('/api/starwall/light', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        var arr = litSet(); arr.push(id); saveLit(arr);
+        if (d && typeof d.lights === 'number') { var s = b.querySelector('span'); if (s) s.textContent = d.lights; }
+        b.classList.add('done'); b.style.opacity = '.5'; toast('点亮了一颗星');
+      }).catch(function () { toast('点亮失败，稍后再试'); });
+  });
+  modal.querySelector('#starSend').addEventListener('click', function () {
+    var t = modal.querySelector('#starText').value.trim();
+    if (!t) { toast('先写一个愿望吧'); return; }
+    fetch('/api/starwall', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: getNick(), av: getAv(), text: t }) })
+      .then(function (r) { return r.json(); }).then(function () { modal.querySelector('#starText').value = ''; toast('愿望挂上星了'); load(); }).catch(function () { toast('发送失败，稍后再试'); });
+  });
+  btn.addEventListener('click', function () { load(); openModal(modal); });
+})();
 }
 
 __auroraInit();
