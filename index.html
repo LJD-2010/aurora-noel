@@ -4,10 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#04101c">
-<title>Aurora Noël · 裸眼 3D 圣诞树</title>
+<title>Aurora Noël · 离线版</title>
 
+<!-- ========== 离线版：掐掉所有联网能力，只留本机玩法 ========== -->
+<script>
+window.__OFFLINE__ = true;
+(function () {
+  // 0) 祝福墙：离线版自带一个只存本机的假接口
+  //    写下的祝福落在 localStorage，看得到、摸得着，但永远只有这台设备能看到
+  var WALL_LS = 'an_wall_local';
+  function wallRead() {
+    try { return JSON.parse(localStorage.getItem(WALL_LS) || '[]') || []; } catch (e) { return []; }
+  }
+  function wallStore(v) {
+    try { localStorage.setItem(WALL_LS, JSON.stringify(v)); } catch (e) {}
+  }
+  function wallJson(obj) {
+    return Promise.resolve(new Response(JSON.stringify(obj), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    }));
+  }
+  function wallMock(init) {
+    var method = String((init && init.method) || 'GET').toUpperCase();
+    if (method === 'GET') return wallJson({ ok: true, data: { wishes: wallRead() } });
+    if (method === 'PUT') {
+      // 页面每次把本地祝福整包推上来，直接覆盖本机副本即可
+      try {
+        var body = JSON.parse((init && init.body) || '{}');
+        wallStore((body && body.data && body.data.wishes) || []);
+      } catch (e) {}
+      return wallJson({ ok: true });
+    }
+    return wallJson({ ok: true }); // 点赞等其他 op
+  }
+
+  // 1) fetch：/api/wishes 走本机假接口；其余 /api/* 与外部域一律直接失败，让页面走自带的本地兜底数据
+  var rawFetch = window.fetch;
+  if (rawFetch) {
+    window.fetch = function (input, init) {
+      var url = '';
+      try { url = typeof input === 'string' ? input : (input && input.url) || ''; } catch (e) {}
+      var abs;
+      try { abs = new URL(url, location.href); } catch (e) { return rawFetch.apply(window, arguments); }
+      if (abs.origin === location.origin && abs.pathname.indexOf('/api/wishes') === 0) {
+        return wallMock(init); // 祝福墙：本地读写，不联网
+      }
+      if (abs.origin !== location.origin || abs.pathname.indexOf('/api/') === 0) {
+        return Promise.reject(new Error('offline'));
+      }
+      return rawFetch.apply(window, arguments);
+    };
+  }
+  // 2) XHR 同样拦掉，避免跨域请求把首屏卡住
+  var rawOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u) {
+    try {
+      var abs = new URL(u, location.href);
+      this.__blocked = abs.origin !== location.origin || abs.pathname.indexOf('/api/') === 0;
+    } catch (e) {}
+    return rawOpen.apply(this, arguments);
+  };
+  var rawSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function () {
+    if (this.__blocked) { try { this.abort(); } catch (e) {} return; }
+    return rawSend.apply(this, arguments);
+  };
+  // 3) 埋点用的 sendBeacon 一并闭掉
+  if (navigator.sendBeacon) {
+    var rawBeacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = function (u, d) {
+      try {
+        var abs = new URL(u, location.href);
+        if (abs.origin !== location.origin || abs.pathname.indexOf('/api/') === 0) return false;
+      } catch (e) {}
+      return rawBeacon(u, d);
+    };
+  }
+  // 4) 离线版不装 Service Worker
+  try {
+    Object.defineProperty(navigator, 'serviceWorker', { get: function () { return undefined; } });
+  } catch (e) {}
+})();
+</script>
+<script>
+/* 离线版：祝福卡入口。卡片是本地 canvas 画的，不联网也能生成、能保存 */
+(function () {
+  function readMyWish() {
+    var list = [];
+    try {
+      var raw = localStorage.getItem('an_wall_local');
+      if (raw) {
+        var o = JSON.parse(raw);
+        list = Array.isArray(o) ? o : (o && o.wishes) || [];
+      }
+    } catch (e) {}
+    if (!list || !list.length) return null;
+    var w = list.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+    var text = w.t || w.text || '';
+    if (!text) return null;
+    return { id: w.id, text: text, to: w.o || w.to || '', from: w.f || w.from || '', ts: w.ts, sg: w.sg || '' };
+  }
+  function openCard() {
+    if (typeof window.__anWishCard !== 'function') return;
+    var w = readMyWish();
+    if (!w) { var b = document.getElementById('btnWallWrite'); if (b) b.click(); return; }
+    window.__anWishCard(w);
+  }
+  function bind() {
+    var b = document.getElementById('btnMyCard');
+    if (b && !b.__bound) { b.__bound = true; b.addEventListener('click', openCard); }
+    var tip = document.querySelector('#modalWishCard .shareTip');
+    if (tip) tip.textContent = '这张卡里是你刚挂上的那句话，已经画进了这棵树。存下来，发给想一起过节的人。';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+</script>
 <style>
-  
+  /* 联网模块藏掉：上传照片 / 分享卡 / 合影 / 反馈 / 盲盒 / 共享链接
+     祝福墙与写祝福保留，但改成只存本机（见上面的假接口） */
+  #btnUpload,#btnShare,
+  #modalShare,
+  #railUpload,#railPhotos,#railShare,#railFeedback,#railPhoto,
+  #pmWrap,#fbWrap{display:none!important}
+
+  /* 祝福卡是纯本地 canvas 画出来的，离线版保留；只去掉要录屏的那条 */
+  #wishCardClip{display:none!important}
+
+  /* 离线版没有地方存语音：写祝福里的录音块整块藏掉（整块用 JS 处理，见下面的补丁） */
+  #recBox{display:none!important}
+
   /* 本机双击（file://）打开时：顶部提示 + 摄像头类按钮置灰 */
   .anFileTip{
     position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:9999;
@@ -38,8 +165,9 @@
   #anWallExport,#anWallImportBtn{padding:0 12px;font-size:12px}
 </style>
 <script>
-/* 在线通用：提示条 / 人脸权重加载 / 头瞄首次提醒 */
+/* ========== 离线版补丁 2：file:// 兜底提示 / 藏语音 / 祝福墙导出导入 ========== */
 (function () {
+  var IS_FILE = location.protocol === 'file:';
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
     else fn();
@@ -59,6 +187,172 @@
     b.style.opacity = '1';
     clearTimeout(b._t);
     b._t = setTimeout(function () { b.style.opacity = '0'; }, ms || 2600);
+  }
+
+  function buildFileTip() {
+    if (!IS_FILE || document.getElementById('anFileTip')) return;
+    document.body.classList.add('anFileMode');
+    var d = document.createElement('div');
+    d.id = 'anFileTip';
+    d.className = 'anFileTip';
+    d.innerHTML = '<span>头瞄和手势要摄像头，浏览器不给 <b>file://</b> 页面这个权限。' +
+      '双击同一目录里的「启动预览.bat」，再从 127.0.0.1:8899 打开就能用。</span>' +
+      '<button type="button" id="anFileTipX">知道了</button>';
+    document.body.appendChild(d);
+    d.querySelector('#anFileTipX').onclick = function () { d.style.display = 'none'; };
+    // 兜底：万一有别的路径触发，也拦一下
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document.body) {
+        if (t.id === 'railHead' || t.id === 'anGesture' || t.id === 'anGestureMode') {
+          e.preventDefault(); e.stopPropagation();
+          tip('这个要摄像头，得用「启动预览.bat」打开');
+          return;
+        }
+        t = t.parentNode;
+      }
+    }, true);
+  }
+
+  /* 语音祝福：本机没有地方存，整块隐藏（含标题那行） */
+  function hideVoiceField() {
+    var rb = document.getElementById('recBox');
+    if (!rb) return;
+    var f = rb.closest ? rb.closest('.field') : null;
+    if (!f) { var p = rb.parentNode; while (p && p.className !== 'field') p = p.parentNode; f = p; }
+    if (f) f.style.display = 'none';
+  }
+
+  /* 祝福墙：导出 / 导入（数据就在本机 an_wall_local 里） */
+  var WALL_KEY = 'an_wall_local';
+  function readWall() {
+    try { var v = JSON.parse(localStorage.getItem(WALL_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function doExport() {
+    var arr = readWall();
+    if (!arr.length) { tip('本机还没有祝福可导出'); return; }
+    var d = new Date();
+    var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    // 一个文件两用：上半给人看，末尾带 #ANJSON# 标记的整段给导入用
+    var lines = [];
+    lines.push('极光圣诞树 · 我的祝福');
+    lines.push('导出时间：' + d.toLocaleString('zh-CN'));
+    lines.push('共 ' + arr.length + ' 条（只在这台设备上写过，别人看不到）');
+    lines.push('');
+    for (var i = 0; i < arr.length; i++) {
+      var w = arr[i] || {};
+      var when = w.ts ? new Date(Number(w.ts)).toLocaleString('zh-CN') : '';
+      var who = [w.to ? ('致 ' + w.to) : '', w.from || w.f || ''].filter(Boolean).join(' · ') || '匿名';
+      var like = Number(w.lk) ? ('　❤ ' + w.lk) : '';
+      lines.push((i + 1) + '. ' + who + (when ? '　' + when : '') + like);
+      lines.push('   ' + String(w.t || w.text || '（这一段没有文字）'));
+      lines.push('');
+    }
+    lines.push('—— 下面这行往后是给程序看的，导入靠它，别删别改 ——');
+    var txt = lines.join('\r\n') + '\r\n#ANJSON#\r\n' +
+      JSON.stringify({ app: 'aurora-noel', exportedAt: d.toISOString(), wishes: arr });
+    var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '极光圣诞树-我的祝福-' + stamp + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    tip('已导出 ' + arr.length + ' 条（txt 可直接看，也能再导入）');
+  }
+
+  /* 兼容三种文件：纯 json 数组 / json 对象带 wishes / 上面那种带 #ANJSON# 的 txt */
+  function parseWishFile(text) {
+    var s = String(text).replace(/^\uFEFF/, '');
+    var tryJson = function (str) {
+      try { return JSON.parse(str); } catch (e) { return null; }
+    };
+    var obj = tryJson(s);
+    if (!obj) {
+      var k = s.indexOf('#ANJSON#');
+      if (k >= 0) obj = tryJson(s.slice(k + 8).trim());
+    }
+    if (!obj) return null;
+    if (Array.isArray(obj)) return obj;
+    if (obj && Array.isArray(obj.wishes)) return obj.wishes;
+    return null;
+  }
+
+  function handleImportFile(input) {
+    var f = input.files && input.files[0];
+    if (!f) { tip('没读到文件，请重新选一次'); return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      var inc = parseWishFile(fr.result);
+      if (!inc) { tip('这个文件里没有祝福数据'); return; }
+      var cur = readWall(), seen = {}, add = 0;
+      for (var i = 0; i < cur.length; i++) seen[cur[i] && cur[i].id] = 1;
+      for (var j = 0; j < inc.length; j++) {
+        var w = inc[j];
+        if (!w || typeof w !== 'object') continue;
+        if (w.id && seen[w.id]) continue;
+        if (w.id) seen[w.id] = 1;
+        cur.push(w); add++;
+      }
+      try { localStorage.setItem(WALL_KEY, JSON.stringify(cur)); } catch (e) { tip('本机存储写不进去'); return; }
+      tip(add ? ('已导入 ' + add + ' 条，正在刷新') : '这些祝福本机已经有了');
+      if (add) setTimeout(function () { location.reload(); }, 700);
+    };
+    fr.readAsText(f);
+  }
+
+  function buildWallTools() {
+    var foot = document.querySelector('#modalWall .sheetFoot');
+    if (!foot) return;
+    var row = foot.lastElementChild;
+    if (!row || row === foot.firstElementChild) return;
+    if (!document.getElementById('anWallExport')) {
+      var exp = document.createElement('button');
+      exp.type = 'button'; exp.className = 'btn'; exp.id = 'anWallExport'; exp.textContent = '导出';
+      exp.title = '导出一个 txt：上半是人能读的祝福清单，末尾带数据段，之后「导入」就选它';
+      var imp = document.createElement('button');
+      imp.type = 'button'; imp.className = 'btn'; imp.id = 'anWallImportBtn'; imp.textContent = '导入';
+      imp.title = '选之前导出的 txt（或 json）把祝福合并回来，按 id 去重';
+      var file = document.createElement('input');
+      file.type = 'file'; file.accept = '.txt,.json,text/plain,application/json';
+      file.className = 'anWallFile'; file.style.display = 'none';
+      // 直接绑在元素上，别只靠 document 委托
+      file.addEventListener('change', function () { handleImportFile(file); });
+      file.addEventListener('input', function () { handleImportFile(file); });
+      row.insertBefore(exp, row.firstChild);
+      row.insertBefore(imp, row.firstChild);
+      row.appendChild(file);
+    }
+    // 事件挂在 document 上做委托：弹层被重建/克隆也不会失效
+    if (document.__anWallBound) return;
+    document.__anWallBound = 1;
+    window.__anWallImport = handleImportFile; // 调试/兜底入口
+    function watchInput(inp) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        if (!inp.files || !inp.files.length) {
+          if (tries > 100) clearInterval(timer);
+          return;
+        }
+        clearInterval(timer);
+        handleImportFile(inp);
+      }, 300);
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === 'anWallExport') { e.preventDefault(); e.stopPropagation(); doExport(); }
+      else if (t.id === 'anWallImportBtn') {
+        e.preventDefault(); e.stopPropagation();
+        var inp = document.querySelector('.anWallFile');
+        if (inp) { inp.value = ''; inp.click(); watchInput(inp); } else tip('找不到文件选择框');
+      }
+    }, true);
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && t.className === 'anWallFile') handleImportFile(t);
+    }, true);
   }
 
   /* 人脸权重 360KB：不再首屏阻塞，用得到才拉；空闲时预热一份 */
@@ -94,6 +388,9 @@
 
   ready(function () {
     if (window.__LIGHT__) document.body.classList.add('anLightMode');
+    buildFileTip();
+    hideVoiceField();
+    buildWallTools();
     // 首屏画完之后再悄悄把人脸权重拿下来，真点头瞄时就已经在了
     if (!window.__LIGHT__) {
       window.addEventListener('load', function () {
@@ -485,7 +782,7 @@
   .avPick button{width:34px;height:34px;border-radius:10px;font-size:17px;line-height:1;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;transition:border-color .15s,background .15s;}
   .avPick button.on{border-color:rgba(255,208,138,.8);background:rgba(255,208,138,.16);}
-  #anGiftWrap{position:fixed;right:14px;bottom:120px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  #anGiftWrap{position:fixed;left:14px;top:196px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:10px;}
   #anGiftBtn{width:46px;height:46px;border-radius:50%;font-size:22px;border:1px solid rgba(255,208,138,.4);background:rgba(30,30,46,.85);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);}
   #anGiftPop{background:rgba(24,24,38,.95);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;width:230px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
   .anGiftHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#f6f0e6;font-size:13px;}
@@ -496,6 +793,7 @@
   #anGiftMsg{width:100%;box-sizing:border-box;margin-bottom:10px;}
   .anGiftSend{width:100%;padding:10px;border:none;border-radius:12px;background:linear-gradient(135deg,#e8b45f,#c98a3a);color:#241a08;font-weight:600;cursor:pointer;}
   #anGiftFeed{max-width:220px;background:rgba(24,24,38,.85);border:1px solid rgba(255,208,138,.25);border-radius:14px;padding:10px 12px;font-size:12px;color:#f6f0e6;display:flex;flex-direction:column;gap:2px;}
+  #anGiftFeed[hidden]{display:none;}
   .anGiftFeedIc{font-size:18px;}
   .anGiftFeedName{color:#ffdca6;}
   .anGiftFeedMsg{color:rgba(246,240,230,.75);}
@@ -503,7 +801,7 @@
   .anReacts button{width:36px;height:36px;border-radius:10px;font-size:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);cursor:pointer;}
   .anEmojiFly{position:fixed;z-index:80;pointer-events:none;font-size:22px;animation:anFlyUp 1.6s ease-out forwards;}
   @keyframes anFlyUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-160px) translateX(var(--dx,0)) scale(1.2);}}
-  #anBadgeTag{position:fixed;right:14px;bottom:172px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;background:rgba(30,30,46,.85);border:1px solid rgba(255,208,138,.35);}
+  #anBadgeTag{position:fixed;left:14px;top:140px;z-index:60;width:40px;height:40px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;background:rgba(30,30,46,.85);border:1px solid rgba(255,208,138,.35);}
   .anMood{display:flex;flex-wrap:wrap;gap:8px;}
   .anMood button{padding:8px 12px;border-radius:12px;font-size:12.5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13);color:#f0e9db;cursor:pointer;}
   .railBtn.new{position:relative;}
@@ -1619,7 +1917,7 @@
 <div class="toast" id="toast"></div>
 <div id="boot"><img class="bootPic" src="poster.webp" alt="" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src='/poster.jpg'"><span class="bootTxt">正在点亮圣诞树…</span></div>
 
-<!-- 人脸权重（360KB）延后加载，见下面 __loadFaceEmbed -->
+<!-- 人脸权重（360KB）延后加载，见下面离线版补丁里的 __loadFaceEmbed -->
   <script src="./three.min.js" onerror="window.__threeFail = 1"></script>
 
 <script src="tree.js?v=484A4BAD"></script>
@@ -2067,13 +2365,29 @@
   <script src="enhance.js?v=3AFB21CC"></script>
 <script src="extra.js?v=41BDB7CB"></script>
 <script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    setTimeout(function () {
-      navigator.serviceWorker.register('/sw.js?v=20', { scope: '/' }).catch(function () { });
-    }, 1200);
-  });
-}
+/* 离线版：不注册 Service Worker（本地没有 sw.js，也没必要） */
+</script>
+
+<script>
+/* 离线版收尾：把还要联网才有意义的零碎文案藏掉 */
+(function () {
+  function tidy() {
+    var els = document.querySelectorAll('p, span, div, li');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.children.length) continue;
+      var t = el.textContent || '';
+      if (/人在树下/.test(t)) el.style.display = 'none';
+    }
+  }
+  function once() {
+    tidy();
+    setTimeout(tidy, 1500);
+    setTimeout(tidy, 4500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', once);
+  else once();
+})();
 </script>
 </body>
 </html>
