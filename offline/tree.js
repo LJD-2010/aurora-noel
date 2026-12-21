@@ -10686,8 +10686,10 @@ function __auroraInit() {
 (function catMenu() {
   var css = document.createElement('style');
   css.textContent = [
-    '.catBtn{position:fixed;right:14px;z-index:60;width:42px;height:42px;border-radius:50%;font-size:19px;background:rgba(30,30,46,.88);border:1px solid rgba(255,255,255,.2);cursor:pointer;display:flex;align-items:center;justify-content:center;}',
+    '.catBtn{position:fixed;right:14px;z-index:60;width:54px;padding:7px 0 6px;border-radius:14px;background:rgba(30,30,46,.88);border:1px solid rgba(255,255,255,.2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}',
     '.catBtn.on{border-color:rgba(255,214,150,.75);box-shadow:0 0 18px rgba(255,208,138,.3);}',
+    '.catBtn .ci{font-size:19px;line-height:1;}',
+    '.catBtn .catName{font:600 10.5px/1 "PingFang SC",sans-serif;color:#ffe9c9;letter-spacing:.05em;}',
     '.catMenu{position:fixed;right:64px;z-index:59;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:rgba(12,20,32,.94);border:1px solid rgba(255,214,150,.26);min-width:168px;}',
     '.catMenu.show{display:flex;}',
     '.catItem{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#ffe9c9;font:600 13.5px/1 "PingFang SC",sans-serif;cursor:pointer;text-align:left;}',
@@ -10697,20 +10699,20 @@ function __auroraInit() {
   document.head.appendChild(css);
 
   var CATS = [
-    { icon: '💬', label: '互动', bottom: 700, items: [
+    { icon: '💬', label: '互动', bottom: 30, items: [
       { id: 'anBumpBtn', icon: '🤝', label: '碰一碰' },
       { id: 'anLyricBtn', icon: '🎤', label: '歌词接龙' },
       { id: 'anStarBtn', icon: '⭐', label: '星空许愿墙' },
       { id: 'anGatherBtn', icon: '👥', label: '树下小聚' }
     ]},
-    { icon: '🎨', label: '装扮', bottom: 752, items: [
+    { icon: '🎨', label: '装扮', bottom: 88, items: [
       { id: 'anThemeBtn', icon: '🌈', label: '树景配色' },
       { id: 'anDressBtn', icon: '🎨', label: '装扮我的树' },
       { id: 'anDrawBtn', icon: '✏️', label: '手绘圣诞树' },
       { id: 'anPostcardBtn', icon: '📮', label: '节日明信片' },
       { id: 'anVoiceBtn', icon: '🎙️', label: '语音贺卡' }
     ]},
-    { icon: '🎆', label: '玩法', bottom: 804, items: [
+    { icon: '🎆', label: '玩法', bottom: 146, items: [
       { id: 'anFwBtn', icon: '🎆', label: '放烟花' },
       { id: 'anDanmuToggle', icon: '💬', label: '弹幕开关' },
       { id: 'anSnowBtn', icon: '🌨', label: '摇树落雪' },
@@ -10719,16 +10721,16 @@ function __auroraInit() {
       { id: 'anCountBtn', icon: '⏳', label: '自定义倒计时' },
       { id: 'anLetterBtn', icon: '✉️', label: '愿望回信' }
     ]},
-    { icon: '📸', label: '影像', bottom: 856, items: [
+    { icon: '📸', label: '影像', bottom: 204, items: [
       { id: 'anArBtn', icon: '📱', label: 'AR 实景树' }
     ]},
-    { icon: '🌟', label: '我的', bottom: 908, items: [
+    { icon: '🌟', label: '我的', bottom: 262, items: [
       { id: 'anFootBtn', icon: '👣', label: '我的足迹' },
       { id: 'anCardsBtn', icon: '📖', label: '树下故事卡' },
       { id: 'anPoemBtn', icon: '📜', label: '树下小诗' },
       { id: 'anCloudBtn', icon: '☁️', label: '祝福词云' }
     ]},
-    { icon: '🎵', label: '声音', bottom: 960, items: [
+    { icon: '🎵', label: '声音', bottom: 320, items: [
       { id: 'anBgmBtn', icon: '🎵', label: '背景音乐' },
       { id: '__sfxTheme', icon: '🔔', label: '音效主题', custom: 1 }
     ]}
@@ -10752,7 +10754,8 @@ function __auroraInit() {
 
   CATS.forEach(function (c, ci) {
     var btn = document.createElement('button');
-    btn.className = 'catBtn'; btn.textContent = c.icon; btn.title = c.label;
+    btn.className = 'catBtn'; btn.title = c.label;
+    btn.innerHTML = '<span class="ci">' + c.icon + '</span><span class="catName">' + c.label + '</span>';
     btn.style.bottom = c.bottom + 'px';
     document.body.appendChild(btn);
 
