@@ -10282,7 +10282,7 @@ function __auroraInit() {
   var row = modal.querySelector('#themeRow');
   function apply(k) {
     var t = THEMES.find(function (x) { return x.k === k; }) || THEMES[0];
-    THEMES.forEach(function (x) { document.body.classList.remove(x.cls); });
+    THEMES.forEach(function (x) { if (x.cls) document.body.classList.remove(x.cls); });
     if (t.cls) document.body.classList.add(t.cls);
   }
   function render() {
@@ -10499,7 +10499,7 @@ function __auroraInit() {
 (function drawTree() {
   var css = document.createElement('style');
   css.textContent = [
-    '#anDrawPad{position:fixed;inset:0;z-index:40;pointer-events:none;touch-action:none;}',
+    '#anDrawPad{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;touch-action:none;}',
     '#anDrawBar{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:41;display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(10,18,30,.92);border:1px solid rgba(255,214,150,.28);}',
     '#anDrawBar.show{display:flex;}',
     '.anSw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:pointer;flex:none;}',
@@ -10624,7 +10624,7 @@ function __auroraInit() {
 (function arLive() {
   var css = document.createElement('style');
   css.textContent = [
-    '#anArBg{position:fixed;inset:0;z-index:0;object-fit:cover;transform:scaleX(-1);display:none;}',
+    '#anArBg{position:fixed;inset:0;width:100%;height:100%;z-index:0;object-fit:cover;transform:scaleX(-1);display:none;}',
     '#cv{z-index:1;}',
     'body.ar-on::after{display:none;}'
   ].join('');
