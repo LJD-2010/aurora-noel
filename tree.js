@@ -11073,7 +11073,6 @@ __auroraInit();
     '#anZero .zDim{position:absolute;inset:0;background:#02060c;opacity:0;transition:opacity .6s linear;}',
     '#anZero .zNum{position:absolute;left:0;right:0;top:24%;text-align:center;font:700 clamp(84px,22vw,180px)/1 Georgia,"Times New Roman",serif;color:#ffe9c4;text-shadow:0 0 44px rgba(255,196,120,.75),0 0 120px rgba(255,160,80,.4);transition:transform .3s ease,opacity .4s ease;opacity:0;}',
     '#anZero .zMsg{position:absolute;left:0;right:0;top:30%;text-align:center;font:600 clamp(30px,9vw,62px)/1.3 "PingFang SC","Songti SC",serif;color:#fff1d4;text-shadow:0 0 40px rgba(255,200,130,.85);opacity:0;transition:opacity 1s ease;}',
-    '.zSpark{position:absolute;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff8e2,#ffd27a 45%,rgba(255,180,90,0) 72%);pointer-events:none;}',
     '#anZero .zFw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}',
     '#anMine{position:fixed;z-index:22;pointer-events:none;display:none;left:0;top:0;}',
     '#anMine i{display:block;width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;border:1.5px dashed rgba(255,222,166,.85);box-shadow:0 0 26px rgba(255,196,120,.45),inset 0 0 22px rgba(255,196,120,.25);animation:f9spin 9s linear infinite;}',
