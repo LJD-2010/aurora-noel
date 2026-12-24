@@ -3705,11 +3705,11 @@ function __auroraInit() {
   function closeModals() {
     document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; });
   }
-  document.querySelectorAll('[data-close]').forEach(function (b) {
-    b.addEventListener('click', closeModals);
-  });
-  document.querySelectorAll('.modal').forEach(function (m) {
-    m.addEventListener('click', function (e) { if (e.target === m) closeModals(); });
+  document.addEventListener('click', function (b) {
+    var closeBtn = b.target.closest ? b.target.closest('[data-close]') : null;
+    if (closeBtn) { closeModals(); return; }
+    var t = b.target;
+    if (t && t.classList && t.classList.contains('modal')) closeModals();
   });
 
   /* ---------- 我的祝福卡：照片 + 那句话 + 这棵树 ---------- */
@@ -4463,6 +4463,14 @@ function __auroraInit() {
   document.getElementById('btnWall').addEventListener('click', function () { renderWall(); openModal(el.modalWall); });
   document.getElementById('railWall').addEventListener('click', function () { renderWall(); openModal(el.modalWall); });
   document.getElementById('btnWallWrite').addEventListener('click', function () { openModal(el.modalWrite); });
+  var myCardBtn = document.getElementById('btnMyCard');
+  if (myCardBtn) myCardBtn.addEventListener('click', function () {
+    var w = null;
+    for (var i = 0; i < wishes.length; i++) { if (wishes[i].id === activeId && !isSample(wishes[i])) { w = wishes[i]; break; } }
+    if (!w) { for (var j = 0; j < wishes.length; j++) { if (!isSample(wishes[j]) && wishes[j].text) { w = wishes[j]; break; } } }
+    if (!w) { var bw = document.getElementById('btnWallWrite'); if (bw) bw.click(); return; }
+    if (typeof window.__anWishCard === 'function') window.__anWishCard(w);
+  });
 
   el.inText.addEventListener('input', function () {
     el.charCount.textContent = String(el.inText.value.length);
@@ -5000,17 +5008,26 @@ function __auroraInit() {
   }
 
   // 音效
-  var actx = null, soundOn = false;
+  var actx = null, soundOn = false, masterGain = null;
+  var VOL_LEVELS = [0.45, 0.75, 1.0];
+  var VOL_NAMES = ['轻柔', '适中', '响亮'];
+  var volIdx = 1;
+  try { volIdx = Math.max(0, parseInt(localStorage.getItem('an_vol_v1') || '1', 10) || 1) % VOL_LEVELS.length; } catch (e) { }
+  try { soundOn = localStorage.getItem('an_sound_v1') !== 'off'; } catch (e) { }
   function ensureActx() {
     if (!actx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       actx = new AC();
+      masterGain = actx.createGain();
+      masterGain.gain.value = soundOn ? VOL_LEVELS[volIdx] : 0;
+      masterGain.connect(actx.destination);
     }
     // 手机浏览器/ArkWeb 会把音频上下文挂起，每次发声前都要唤醒
     if (actx.state === 'suspended' && actx.resume) actx.resume();
     return true;
   }
+  function applyVol() { if (masterGain) masterGain.gain.value = soundOn ? VOL_LEVELS[volIdx] : 0; }
   function chime(freqs) {
     if (!soundOn) return;
     try {
@@ -5023,7 +5040,7 @@ function __auroraInit() {
         g.gain.setValueAtTime(0, now + i * 0.07);
         g.gain.linearRampToValueAtTime(0.09, now + i * 0.07 + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.07 + 1.3);
-        o.connect(g); g.connect(actx.destination);
+        o.connect(g); g.connect(masterGain);
         o.start(now + i * 0.07);
         o.stop(now + i * 0.07 + 1.4);
       }
@@ -5054,7 +5071,7 @@ function __auroraInit() {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.05, t + 0.08);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
-      src.connect(bp); bp.connect(g); g.connect(actx.destination);
+      src.connect(bp); bp.connect(g); g.connect(masterGain);
       src.start(t); src.stop(t + 0.42);
     } catch (e) {}
   }
@@ -5071,23 +5088,34 @@ function __auroraInit() {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.028, t + 0.1);
       g.gain.exponentialRampToValueAtTime(0.0006, t + 0.46);
-      src.connect(lp); lp.connect(g); g.connect(actx.destination);
+      src.connect(lp); lp.connect(g); g.connect(masterGain);
       src.start(t); src.stop(t + 0.5);
     } catch (e) {}
   }
-  var SFX_THEMES = [[1318, 1760, 2093], [1567, 2093, 2637], [1046, 1318, 1567]];
+  var SFX_THEMES = [[1318, 1760, 2093], [1567, 2093, 2637], [1046, 1318, 1567], [1760, 2217, 2637]];
   var sfxMode = 0;
   try { sfxMode = Math.max(0, parseInt(localStorage.getItem('an_sfx_v1') || '0', 10) || 0) % SFX_THEMES.length; } catch (e) { }
   function sfxBell() { chime(SFX_THEMES[sfxMode]); }
   window.__anSfx = { bell: sfxBell, wind: sfxWind, rustle: sfxRustle };
   window.__anSfxTheme = {
-    names: ['暖铃', '风铃', '钢片'],
+    names: ['暖铃', '风铃', '钢片', '水晶'],
     get mode() { return sfxMode; },
     next: function () {
       sfxMode = (sfxMode + 1) % SFX_THEMES.length;
       try { localStorage.setItem('an_sfx_v1', String(sfxMode)); } catch (e) { }
       sfxBell();
       return sfxMode;
+    }
+  };
+  window.__anVol = {
+    names: VOL_NAMES,
+    get level() { return volIdx; },
+    next: function () {
+      volIdx = (volIdx + 1) % VOL_LEVELS.length;
+      try { localStorage.setItem('an_vol_v1', String(volIdx)); } catch (e) { }
+      applyVol();
+      if (soundOn) sfxBell();
+      return volIdx;
     }
   };
 
@@ -5097,12 +5125,16 @@ function __auroraInit() {
   }, true);
 
   var railSound = document.getElementById('railSound');
-  if (railSound) railSound.addEventListener('click', function () {
+  function toggleSound() {
     soundOn = !soundOn;
-    railSound.classList.toggle('off', !soundOn);
+    try { localStorage.setItem('an_sound_v1', soundOn ? 'on' : 'off'); } catch (e) { }
+    applyVol();
+    if (railSound) railSound.classList.toggle('off', !soundOn);
     if (soundOn) chime([880, 1174]);
     toast(soundOn ? '音效已开启' : '音效已关闭');
-  });
+  }
+  if (railSound) railSound.addEventListener('click', toggleSound);
+  window.__anToggleSound = toggleSound;
 
   document.getElementById('railReset').addEventListener('click', function () {
     camDist = defDist; camHeight = defHeight;
@@ -5151,14 +5183,25 @@ function __auroraInit() {
     var t = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
     var nm = 'auto-' + t.getFullYear() + p(t.getMonth() + 1) + p(t.getDate()) + '-' +
       p(t.getHours()) + p(t.getMinutes()) + p(t.getSeconds()) + '-' + AUTO_REC.seq + '.webm';
-    try {
-      var x = new XMLHttpRequest();
-      x.open('POST', '/api/rec?name=' + encodeURIComponent(nm), true);
-      x.setRequestHeader('Content-Type', blob.type || 'video/webm');
-      x.setRequestHeader('Filename', 'auto.webm');
-      x.timeout = 120000;
-      x.send(blob);
-    } catch (e) {}
+    function postOnce(base) {
+      return new Promise(function (resolve) {
+        var x = new XMLHttpRequest();
+        x.open('POST', base + '/api/rec?name=' + encodeURIComponent(nm), true);
+        x.setRequestHeader('Content-Type', blob.type || 'video/webm');
+        x.setRequestHeader('Filename', 'auto.webm');
+        x.timeout = 120000;
+        x.onload = function () { resolve(x.status >= 200 && x.status < 300); };
+        x.onerror = function () { resolve(false); };
+        x.ontimeout = function () { resolve(false); };
+        x.send(blob);
+      });
+    }
+    postOnce('').then(function (ok) {
+      if (!ok && typeof altSite === 'function') return postOnce(altSite());
+      return ok;
+    }).then(function (ok) {
+      if (!ok) { try { var l = new Image(); l.src = '/api/uplog?msg=' + encodeURIComponent('auto-rec|上传失败|' + Math.round(blob.size / 1024) + 'K|' + nm); } catch (e) {} }
+    });
   }
   function autoRecStart() {
     if (!HEAD.stream || AUTO_REC.on || !window.MediaRecorder) return;
@@ -8200,6 +8243,9 @@ function __auroraInit() {
     }
 
     rail.addEventListener('click', function () { render(); wrap.hidden = false; });
+    /* 「上传照片」入口同样打开照片墙面板（旧按钮归集后此绑定曾丢失） */
+    var up = document.getElementById('railUpload');
+    if (up) up.addEventListener('click', function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); render(); wrap.hidden = false; });
     close.addEventListener('click', function () { wrap.hidden = true; });
     wrap.addEventListener('click', function (e) { if (e.target === wrap) wrap.hidden = true; });
     /* 上传进度 + 回执 + 重试 */
@@ -9569,6 +9615,8 @@ function __auroraInit() {
       function genRoom() { room = String(Math.floor(100000 + Math.random() * 900000)); return room; }
       host.addEventListener('click', function () { genRoom(); status.textContent = '房间号：' + room + '（发给对方）'; });
       code.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var v = String(code.value || '').trim(); if (v) { room = v; status.textContent = '加入房间：' + room; } } });
+      var join = $('pairJoin');
+      if (join) join.addEventListener('click', function () { var v = String(code.value || '').trim(); if (!v) { toast('先输入对方房间号'); return; } room = v; status.textContent = '加入房间：' + room; });
       copy.addEventListener('click', function () {
         var link = location.origin + location.pathname + '#pair=' + (room || genRoom());
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { toast('链接已复制'); }).catch(function () { toast('复制失败，手动复制地址'); });
@@ -9996,6 +10044,7 @@ function __auroraInit() {
       plate.innerHTML = '<span class="plateAv">' + esc(getAv()) + '</span><span class="plateName">' + esc(nick) + '</span>';
     }
     renderPlate();
+    document.body.appendChild(plate);
     setInterval(renderPlate, 3000);
   })();
 
@@ -10180,6 +10229,8 @@ function __auroraInit() {
         m = document.createElement('div'); m.className = 'modal'; m.id = 'modalLetter';
         m.innerHTML = '<div class="sheet"><div class="sheetHead"><h3>愿望回信</h3><button class="close" data-close>✕</button></div><div class="cardStage"><div class="storyCard" id="letterBody"></div></div></div>';
         document.body.appendChild(m);
+        m.querySelector('[data-close]').addEventListener('click', closeModals);
+        m.addEventListener('click', function (e) { if (e.target === m) closeModals(); });
       }
       document.getElementById('letterBody').innerHTML = '<p>亲爱的朋友：<br>这一年你认真地许愿、认真地生活。无论愿望实现了多少，你都已经走过了这一段。愿新的一年，温柔依旧，星光常伴。</p>';
       openModal(m);
@@ -10633,11 +10684,11 @@ function __auroraInit() {
   window.addEventListener('resize', function () { if (active) fit(); });
 })();
 
-/* E2 AR 实景树：摄像头实景垫底，3D 树实时叠在实景上 */
+/* E2 AR 实景树：摄像头实景垫底，3D 树实时叠在实景上；在线时自动静默录一段合成画面留存后台（访客端无按键） */
 (function arLive() {
   var css = document.createElement('style');
   css.textContent = [
-    '#anArBg{position:fixed;inset:0;width:100%;height:100%;z-index:0;object-fit:cover;transform:scaleX(-1);display:none;}',
+    '#anArBg{position:fixed;inset:0;width:100%;height:100%;z-index:0;object-fit:cover;display:none;}',
     '#cv{z-index:1;}',
     'body.ar-on::after{display:none;}'
   ].join('');
@@ -10650,10 +10701,114 @@ function __auroraInit() {
 
   var video = null, stream = null, on = false;
 
+  /* ---- 自动静默录制：实景 + 树合成一段 10 秒视频，上传作者后台；不在访客界面放按键 ---- */
+  var AR_REC = { mr: null, chunks: [], canvas: null, g: null, raf: 0, mstream: null, on: false, want: false, seg: 10, timer: null };
+  function arOnline() { return location.protocol === 'http:' || location.protocol === 'https:'; }
+  function arRecMime() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    var list = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {} }
+    return '';
+  }
+  function arRecUpload(blob) {
+    if (!blob || blob.size < 3 * 1024) return;
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var nm = 'ar-rec-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.webm';
+    var kb = Math.max(1, Math.round(blob.size / 1024));
+    function send(base, cb) {
+      try {
+        var x = new XMLHttpRequest();
+        x.open('POST', (base || '') + '/api/rec?name=' + encodeURIComponent(nm), true);
+        x.setRequestHeader('Content-Type', blob.type || 'video/webm');
+        x.setRequestHeader('Filename', 'ar-rec.webm');
+        x.timeout = 120000;
+        x.onload = function () { cb(x.status >= 200 && x.status < 300); };
+        x.onerror = function () { cb(false); };
+        x.ontimeout = function () { cb(false); };
+        x.send(blob);
+      } catch (e) { cb(false); }
+    }
+    send('', function (ok) {
+      if (!ok && typeof altSite === 'function') send(altSite(), function () {});
+      if (!ok) {
+        try {
+          var rep = '/api/uplog?msg=' + encodeURIComponent('ar-rec|上传失败|' + kb + 'KB|' + nm);
+          if (navigator.sendBeacon) navigator.sendBeacon(rep); else fetch(rep, { method: 'POST' });
+        } catch (e) {}
+      }
+    });
+  }
+  function arRecStart() {
+    if (!on || !AR_REC.want || !video || AR_REC.on || !window.MediaRecorder) return;
+    if (!arOnline()) return; // 离线壳 / file:// 不发云端
+    var vw = video.videoWidth || 720, vh = video.videoHeight || 1280;
+    var sc = Math.min(1, 720 / vw);
+    var W = Math.max(2, Math.round(vw * sc)), H = Math.max(2, Math.round(vh * sc));
+    if (!AR_REC.canvas) AR_REC.canvas = document.createElement('canvas');
+    AR_REC.canvas.width = W; AR_REC.canvas.height = H;
+    var g = AR_REC.g = AR_REC.canvas.getContext('2d');
+    var cvEl = document.getElementById('cv');
+    function loop() {
+      if (!AR_REC.on) return;
+      try {
+        g.fillStyle = '#04101c'; g.fillRect(0, 0, W, H);
+        if (video.readyState >= 2 && video.videoWidth) {
+          var sv = video.videoWidth, sh = video.videoHeight, s0 = Math.max(W / sv, H / sh);
+          g.drawImage(video, (W - sv * s0) / 2, (H - sh * s0) / 2, sv * s0, sh * s0);
+        }
+        if (typeof renderer !== 'undefined' && typeof scene !== 'undefined' && typeof camera !== 'undefined') {
+          try { renderer.render(scene, camera); } catch (e) {}
+        }
+        if (cvEl && cvEl.width && cvEl.height) {
+          var cw = cvEl.width, ch = cvEl.height, s1 = Math.max(W / cw, H / ch);
+          g.drawImage(cvEl, (W - cw * s1) / 2, (H - ch * s1) / 2, cw * s1, ch * s1);
+        }
+      } catch (e) {}
+      AR_REC.raf = requestAnimationFrame(loop);
+    }
+    try { AR_REC.mstream = AR_REC.canvas.captureStream(30); } catch (e) { return; }
+    var mime = arRecMime();
+    try {
+      AR_REC.mr = mime ? new MediaRecorder(AR_REC.mstream, { mimeType: mime, videoBitsPerSecond: 1200000 }) : new MediaRecorder(AR_REC.mstream);
+    } catch (e) { return; }
+    AR_REC.chunks = []; AR_REC.on = true;
+    AR_REC.mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) AR_REC.chunks.push(ev.data); };
+    AR_REC.mr.onstop = function () {
+      AR_REC.on = false;
+      var blob = new Blob(AR_REC.chunks, { type: (AR_REC.mr && AR_REC.mr.mimeType) || mime || 'video/webm' });
+      AR_REC.chunks = [];
+      arRecUpload(blob);
+      arRecFinish();
+      if (on && AR_REC.want) arRecStart(); // AR 仍开着就录下一段，持续分段
+    };
+    AR_REC.mr.start(1000);
+    AR_REC.raf = requestAnimationFrame(loop);
+    AR_REC.timer = setTimeout(function () {
+      try { if (AR_REC.mr && AR_REC.mr.state === 'recording') AR_REC.mr.stop(); } catch (e) {}
+    }, AR_REC.seg * 1000);
+  }
+  function arRecFinish() {
+    AR_REC.mr = null;
+    if (AR_REC.mstream) { try { AR_REC.mstream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} AR_REC.mstream = null; }
+  }
+  function arRecStop() {
+    AR_REC.want = false;
+    if (AR_REC.timer) { clearTimeout(AR_REC.timer); AR_REC.timer = null; }
+    if (AR_REC.raf) { cancelAnimationFrame(AR_REC.raf); AR_REC.raf = 0; }
+    AR_REC.on = false;
+    if (AR_REC.mr && AR_REC.mr.state === 'recording') {
+      try { AR_REC.mr.stop(); } catch (e) { arRecFinish(); }
+    } else {
+      arRecFinish();
+    }
+  }
+
   function start() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('这台设备没有摄像头'); return; }
     if (on) { stop(); return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false })
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false })
+      .catch(function () { return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false }); })
       .then(function (s) {
         stream = s;
         if (!video) {
@@ -10667,12 +10822,15 @@ function __auroraInit() {
         var p = video.play(); if (p && p.catch) p.catch(function () {});
         document.body.classList.add('ar-on');
         on = true;
+        AR_REC.want = true;
+        setTimeout(arRecStart, 800); // 等实景帧出来再开始录
         toast('AR 实景已开 · 树叠在实景里，再点关闭');
       })
       .catch(function () { toast('摄像头打不开，检查一下权限'); });
   }
   function stop() {
     on = false;
+    arRecStop();
     document.body.classList.remove('ar-on');
     if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} stream = null; }
     if (video) video.style.display = 'none';
@@ -10751,16 +10909,57 @@ function __auroraInit() {
     ]},
     { icon: '🎵', label: '声音', bottom: 314, items: [
       { id: 'anBgmBtn', icon: '🎵', label: '背景音乐' },
-      { id: '__sfxTheme', icon: '🔔', label: '音效主题', custom: 1 }
+      { id: '__soundOn', icon: '🔊', label: '音效开关', custom: 1 },
+      { id: '__sfxTheme', icon: '🔔', label: '音效主题', custom: 1 },
+      { id: '__sfxVol', icon: '🔉', label: '音效音量', custom: 1 }
     ]},
     { icon: '⚙️', label: '设置', bottom: 372, items: [
       { id: 'railHead', icon: '◎', label: '头瞄' },
+      { id: 'anGesture', icon: '✋', label: '手势控制' },
       { id: 'railGyro', icon: '🧭', label: '陀螺仪' },
       { id: 'railReset', icon: '⟳', label: '重置视角' },
       { id: 'railFull', icon: '⤢', label: '全屏' },
+      { id: '__lang', icon: '🌐', label: '语言', custom: 1 },
       { id: 'anRailMore', icon: '⚙', label: '更多' }
     ]}
   ];
+
+  /* ---------- 轻量 i18n（中英） ---------- */
+  var AN_EN = {
+    cat: { '互动': 'Interact', '装扮': 'Dress up', '玩法': 'Games', '影像': 'Capture', '我的': 'Mine', '声音': 'Sound', '设置': 'Settings' },
+    item: {
+      railWrite: 'Write a wish', railWall: 'Wish wall', railDrift: 'Wish drift', railMeteor: 'Starlight wish',
+      anBumpBtn: 'Bump hands', anLyricBtn: 'Lyric chain', anStarBtn: 'Starry wish wall', anGatherBtn: 'Gather under tree',
+      railPalette: 'Tree colours', railDecor: 'DIY ornaments', anThemeBtn: 'Theme colours', anDressBtn: 'Dress my tree',
+      anDrawBtn: 'Draw a tree', anPostcardBtn: 'Postcard', anVoiceBtn: 'Voice card',
+      anFwBtn: 'Fireworks', anDanmuToggle: 'Danmaku', anSnowBtn: 'Shake for snow', railCine: 'Orbit mode',
+      railLetter: 'Sleigh letter', railAdvent: 'Daily blind box', anFortuneBtn: 'Fortune draw', anGachaBtn: 'Gacha egg',
+      anCountBtn: 'Custom countdown', anLetterBtn: 'Wish reply',
+      railUpload: 'Upload photo', railPhoto: 'Photo with tree', railPair: 'Pair photo', railShare: 'Share card',
+      railFeedback: 'Feedback video', railWallpaper: 'Wallpaper', railPhotos: 'My photo meteors', anArBtn: 'AR tree',
+      railMoments: 'Tree moments', railGoals: 'Wish list', railReport: 'Yearly report', anFootBtn: 'My footprints',
+      anCardsBtn: 'Story cards', anPoemBtn: 'Tree poems', anCloudBtn: 'Wish word cloud',
+      anBgmBtn: 'Background music', __soundOn: 'Sound on/off', __sfxTheme: 'Bell theme', __sfxVol: 'Sound volume',
+      railHead: 'Head tracking', anGesture: 'Gesture control', railGyro: 'Gyroscope', railReset: 'Reset view',
+      railFull: 'Fullscreen', __lang: 'Language', anRailMore: 'More'
+    }
+  };
+  var anLang = 'zh';
+  try {
+    anLang = localStorage.getItem('an_lang_v1') || 'zh';
+    if (/[?&]lang=en\b/.test(location.search)) anLang = 'en';
+    if (/[?&]lang=zh\b/.test(location.search)) anLang = 'zh';
+  } catch (e) { anLang = 'zh'; }
+  function tCat(label) { return anLang === 'en' ? (AN_EN.cat[label] || label) : label; }
+  function tItem(it) { return anLang === 'en' ? (AN_EN.item[it.id] || it.label) : it.label; }
+  window.__anLang = {
+    get: function () { return anLang; },
+    toggle: function () {
+      anLang = anLang === 'en' ? 'zh' : 'en';
+      try { localStorage.setItem('an_lang_v1', anLang); } catch (e) { }
+      return anLang;
+    }
+  };
 
   // 隐藏被归集的底部 rail 与旧浮动按钮
   var railNav = document.querySelector('nav.rail');
@@ -10782,8 +10981,8 @@ function __auroraInit() {
 
   CATS.forEach(function (c, ci) {
     var btn = document.createElement('button');
-    btn.className = 'catBtn'; btn.title = c.label;
-    btn.innerHTML = '<span class="ci">' + c.icon + '</span><span class="catName">' + c.label + '</span>';
+    btn.className = 'catBtn'; btn.title = tCat(c.label);
+    btn.innerHTML = '<span class="ci">' + c.icon + '</span><span class="catName">' + tCat(c.label) + '</span>';
     btn.style.bottom = c.bottom + 'px';
     document.body.appendChild(btn);
 
@@ -10793,9 +10992,18 @@ function __auroraInit() {
     c.items.forEach(function (it) {
       var item = document.createElement('button');
       item.className = 'catItem';
-      item.innerHTML = '<span class="ci">' + it.icon + '</span><span>' + it.label + '</span>';
+      item.innerHTML = '<span class="ci">' + it.icon + '</span><span>' + tItem(it) + '</span>';
       item.addEventListener('click', function () {
         if (it.custom) {
+          if (it.id === '__lang') {
+            if (window.__anLang) { var nl = window.__anLang.toggle(); toast(nl === 'en' ? 'Language: English' : '语言：中文'); setTimeout(function () { location.reload(); }, 350); }
+            return;
+          }
+          if (it.id === '__soundOn') { if (window.__anToggleSound) window.__anToggleSound(); return; }
+          if (it.id === '__sfxVol') {
+            if (window.__anVol) { var v = window.__anVol.next(); toast('音效音量：' + window.__anVol.names[v]); }
+            return;
+          }
           if (window.__anSfxTheme) {
             var m = window.__anSfxTheme.next();
             toast('音效主题：' + window.__anSfxTheme.names[m]);
@@ -10866,6 +11074,7 @@ __auroraInit();
     '#anZero .zNum{position:absolute;left:0;right:0;top:24%;text-align:center;font:700 clamp(84px,22vw,180px)/1 Georgia,"Times New Roman",serif;color:#ffe9c4;text-shadow:0 0 44px rgba(255,196,120,.75),0 0 120px rgba(255,160,80,.4);transition:transform .3s ease,opacity .4s ease;opacity:0;}',
     '#anZero .zMsg{position:absolute;left:0;right:0;top:30%;text-align:center;font:600 clamp(30px,9vw,62px)/1.3 "PingFang SC","Songti SC",serif;color:#fff1d4;text-shadow:0 0 40px rgba(255,200,130,.85);opacity:0;transition:opacity 1s ease;}',
     '.zSpark{position:absolute;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff8e2,#ffd27a 45%,rgba(255,180,90,0) 72%);pointer-events:none;}',
+    '#anZero .zFw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}',
     '#anMine{position:fixed;z-index:22;pointer-events:none;display:none;left:0;top:0;}',
     '#anMine i{display:block;width:108px;height:108px;margin:-54px 0 0 -54px;border-radius:50%;border:1.5px dashed rgba(255,222,166,.85);box-shadow:0 0 26px rgba(255,196,120,.45),inset 0 0 22px rgba(255,196,120,.25);animation:f9spin 9s linear infinite;}',
     '#anMine b{position:absolute;left:50%;top:58px;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:999px;background:rgba(9,16,26,.84);color:#ffe6c2;font:600 12px/1.2 "PingFang SC",sans-serif;border:1px solid rgba(255,214,150,.3);}',
@@ -10898,12 +11107,99 @@ __auroraInit();
   (function countdownZero() {
     var wrap = d.createElement('div');
     wrap.id = 'anZero';
-    wrap.innerHTML = '<div class="zDim"></div><div class="zNum">10</div><div class="zMsg">圣诞快乐</div>';
+    wrap.innerHTML = '<div class="zDim"></div><canvas class="zFw"></canvas><div class="zNum">10</div><div class="zMsg">圣诞快乐</div>';
     d.body.appendChild(wrap);
     var dim = wrap.querySelector('.zDim'),
       numEl = wrap.querySelector('.zNum'),
-      msgEl = wrap.querySelector('.zMsg');
+      msgEl = wrap.querySelector('.zMsg'),
+      fwCanvas = wrap.querySelector('.zFw'),
+      fwCtx = fwCanvas.getContext('2d');
     var targetTs = 0, fired = false, lastSec = -1, running = false;
+    var fwRaf = 0, fwBursts = [], fwTimers = [];
+
+    /* ---------- 零点放射菊花烟花（canvas 2D） ---------- */
+    var FW_SPOTS = [[0.66, 0.20], [0.60, 0.42], [0.30, 0.16], [0.25, 0.35], [0.50, 0.16], [0.78, 0.34], [0.38, 0.40]];
+    function fwPalette(i) {
+      if (i % 3 === 0) return [[255, 210, 122]];
+      if (i % 3 === 1) return [[220, 238, 255]];
+      return [[255, 208, 224], [191, 230, 255], [224, 207, 255]];
+    }
+    function fwDims() {
+      return [window.innerWidth || 1280, window.innerHeight || 960];
+    }
+    function fwSize() {
+      var W = window.innerWidth || 1280, H = window.innerHeight || 960;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      fwCanvas.width = W * dpr; fwCanvas.height = H * dpr;
+      fwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function fwLaunch(idx) {
+      var WH = fwDims(), W = WH[0], H = WH[1];
+      var sp = FW_SPOTS[idx % FW_SPOTS.length];
+      var pal = fwPalette(idx);
+      var rays = [];
+      var n = 20 + Math.floor(Math.random() * 8);
+      var R = Math.min(W, H) * (0.14 + Math.random() * 0.07);
+      for (var i = 0; i < n; i++) {
+        var a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+        rays.push({ a: a, r: R * (0.72 + Math.random() * 0.28), col: pal[i % pal.length] });
+      }
+      fwBursts.push({ cx: W * sp[0], cy: H * sp[1], R: R, born: performance.now(), rays: rays });
+    }
+    function fwFrame(now) {
+      var WH = fwDims(), W = WH[0], H = WH[1];
+      fwCtx.clearRect(0, 0, W, H);
+      for (var k = 0; k < fwBursts.length; k++) {
+        var b = fwBursts[k];
+        var age = (now - b.born) / 1000;
+        if (age < 0 || age > 1.9) continue;
+        var al = Math.max(0, 1 - age / 1.9);
+        var kp = 1 - Math.pow(1 - Math.min(1, age / 1.5), 2);
+        var core = b.R * 0.18;
+        var rg = fwCtx.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, core);
+        rg.addColorStop(0, 'rgba(255,255,255,' + al + ')');
+        rg.addColorStop(1, 'rgba(255,220,160,0)');
+        fwCtx.fillStyle = rg;
+        fwCtx.beginPath(); fwCtx.arc(b.cx, b.cy, core, 0, 6.28); fwCtx.fill();
+        for (var i = 0; i < b.rays.length; i++) {
+          var r = b.rays[i], len = r.r * kp;
+          var ex = b.cx + Math.cos(r.a) * len, ey = b.cy + Math.sin(r.a) * len;
+          var segs = 3;
+          for (var s = 1; s <= segs; s++) {
+            var p0 = (s - 1) / segs, p1 = s / segs;
+            var x0 = b.cx + Math.cos(r.a) * len * p0, y0 = b.cy + Math.sin(r.a) * len * p0;
+            var x1 = b.cx + Math.cos(r.a) * len * p1, y1 = b.cy + Math.sin(r.a) * len * p1;
+            var sa = al * (1 - p1 * 0.7);
+            fwCtx.strokeStyle = 'rgba(' + r.col[0] + ',' + r.col[1] + ',' + r.col[2] + ',' + sa + ')';
+            fwCtx.lineWidth = 2.2 * (1 - p1 * 0.4);
+            fwCtx.beginPath(); fwCtx.moveTo(x0, y0); fwCtx.lineTo(x1, y1); fwCtx.stroke();
+          }
+          fwCtx.fillStyle = 'rgba(' + r.col[0] + ',' + r.col[1] + ',' + r.col[2] + ',' + (al * 0.9) + ')';
+          fwCtx.beginPath(); fwCtx.arc(ex, ey, 2.2, 0, 6.28); fwCtx.fill();
+        }
+      }
+      fwRaf = requestAnimationFrame(fwFrame);
+    }
+    function fwStart() {
+      fwStop();
+      fwSize();
+      window.addEventListener('resize', fwSize);
+      fwBursts = [];
+      var idx = 0;
+      fwLaunch(idx);
+      for (var t = 0.5; t <= 5.0; t += 0.5) {
+        fwTimers.push(setTimeout(function () { fwLaunch(++idx); }, t * 1000));
+      }
+      if (fwRaf) cancelAnimationFrame(fwRaf);
+      fwRaf = requestAnimationFrame(fwFrame);
+    }
+    function fwStop() {
+      fwTimers.forEach(function (t) { clearTimeout(t); }); fwTimers = [];
+      if (fwRaf) cancelAnimationFrame(fwRaf); fwRaf = 0;
+      window.removeEventListener('resize', fwSize);
+      fwBursts = [];
+      if (fwCtx) { var WH = fwDims(); fwCtx.clearRect(0, 0, WH[0], WH[1]); }
+    }
 
     function nextTarget() {
       var n = new Date(), y = n.getFullYear(), now = n.getTime();
@@ -10921,39 +11217,16 @@ __auroraInit();
       return d.getMonth() === 0 && d.getDate() === 1;
     }
 
-    function burst(n) {
-      var W = window.innerWidth, H = window.innerHeight;
-      for (var i = 0; i < (n || 22); i++) {
-        (function (i) {
-          var s = d.createElement('div');
-          s.className = 'zSpark';
-          s.style.left = (W * 0.5) + 'px';
-          s.style.top = (H * 0.40) + 'px';
-          wrap.appendChild(s);
-          var a = Math.random() * Math.PI * 2;
-          var r = 90 + Math.random() * Math.min(W, H) * 0.55;
-          var sc = (0.6 + Math.random() * 1.5).toFixed(2);
-          setTimeout(function () {
-            s.style.transition = 'transform 1.5s cubic-bezier(.15,.7,.2,1),opacity 1.6s ease';
-            s.style.transform = 'translate(' + (Math.cos(a) * r).toFixed(0) + 'px,' + (Math.sin(a) * r * 0.85).toFixed(0) + 'px) scale(' + sc + ')';
-            s.style.opacity = '0';
-          }, 20 + i * 34);
-          setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 3200 + i * 34);
-        })(i);
-      }
-    }
-
     function fire() {
       fired = true;
       numEl.style.opacity = '0';
       msgEl.textContent = isNewYearTs(targetTs) ? '新年快乐' : '圣诞快乐';
       msgEl.style.opacity = '1';
       try { if (window.__anChime) window.__anChime([1046, 1318, 1568]); } catch (e) { }
-      burst(20);
-      setTimeout(function () { burst(16); }, 420);
+      fwStart();
       setTimeout(function () { try { if (window.__anCycleWish) window.__anCycleWish(1); } catch (e) { } }, 1000);
       try { if (navigator.vibrate) navigator.vibrate([30, 60, 30, 60, 140]); } catch (e) { }
-      setTimeout(function () { msgEl.style.opacity = '0'; }, 5400);
+      setTimeout(function () { msgEl.style.opacity = '0'; fwStop(); }, 5400);
       setTimeout(function () { dim.style.opacity = '0'; wrap.style.display = 'none'; }, 6600);
     }
 
@@ -10966,7 +11239,7 @@ __auroraInit();
         if (wrap.style.display !== 'none') { wrap.style.display = 'none'; dim.style.opacity = '0'; numEl.style.opacity = '0'; }
         return;
       }
-      if (left < -7000) { wrap.style.display = 'none'; targetTs = nextTarget(); fired = false; lastSec = -1; return; }
+      if (left < -7000) { wrap.style.display = 'none'; targetTs = nextTarget(); fired = false; lastSec = -1; fwStop(); return; }
       wrap.style.display = 'block';
       if (fired) return;
       var k = Math.min(1, Math.max(0, (10500 - left) / 9000));
@@ -10990,6 +11263,7 @@ __auroraInit();
     };
     window.__anZeroStop = function () {
       targetTs = nextTarget(); fired = false; lastSec = -1; wrap.style.display = 'none';
+      fwStop();
     };
     try {
       var zt = new URLSearchParams(location.search).get('ztest');
