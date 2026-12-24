@@ -11,7 +11,7 @@ on:
       - 'enhance.css'
       - 'extra.css'
       - 'sw.js'
-      - 'light/**'
+      - 'offline/**'
       - 'downloads/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -30,12 +30,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 组装站点（根 = 在线版，/light = 轻量版，/downloads = 离线下载包）
+      - name: 组装站点（根目录为发布内容；offline 为仓库留档，不发布）
         run: |
-          mkdir -p dist dist/light dist/downloads
+          mkdir -p dist
           for f in $(ls -A | grep -vE '^(offline|light|downloads|.github|dist)$'); do cp -r "$f" dist/; done
-          cp -r light/. dist/light/
-          cp -r downloads/. dist/downloads/
+          # light/、downloads/ 目录可能已移除，存在才拷贝，缺失不报错
+          if [ -d light ]; then mkdir -p dist/light && cp -r light/. dist/light/; fi
+          if [ -d downloads ]; then mkdir -p dist/downloads && cp -r downloads/. dist/downloads/; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
